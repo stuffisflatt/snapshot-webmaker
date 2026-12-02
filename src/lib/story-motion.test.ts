@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activeStep, barWeight, photoRise, railProgress, rise, sceneProgress, stepLine, videoFrame, VIDEO_FRAMES } from "./story-motion";
+import { activeStep, barWeight, photoRise, railProgress, rise, textProgress, textSettled, TEXT_SWAP_SECONDS, sceneProgress, stepLine, videoFrame, VIDEO_FRAMES } from "./story-motion";
 
 describe("scroll-driven video frame", () => {
   it("starts on step 01", () => {
@@ -92,5 +92,29 @@ describe("railProgress", () => {
     expect(railProgress(0.1, true)).toBeCloseTo(1 / 3);
     expect(railProgress(0.4, true)).toBeCloseTo(2 / 3);
     expect(railProgress(0.9, true)).toBe(1);
+  });
+});
+
+describe("textProgress", () => {
+  const counts = [5, 5, 5];
+  it("stays put while the due step is showing", () => {
+    expect(textProgress(0.1, 0, counts, 0.016)).toBe(0.1);
+  });
+  it("starts the hand-over at once and finishes it in about TEXT_SWAP_SECONDS", () => {
+    let tp = 0, t = 0;
+    tp = textProgress(tp, 1, counts, 0.016);
+    expect(tp).toBeGreaterThanOrEqual(0.3);
+    while (tp < textSettled(1, 5) && t < 5) { tp = textProgress(tp, 1, counts, 0.016); t += 0.016; }
+    expect(t).toBeGreaterThan(TEXT_SWAP_SECONDS - 0.05);
+    expect(t).toBeLessThan(TEXT_SWAP_SECONDS + 0.05);
+  });
+  it("plays backward to the earlier step", () => {
+    let tp = textSettled(1, 5);
+    for (let i = 0; i < 200; i++) tp = textProgress(tp, 0, counts, 0.016);
+    expect(tp).toBeLessThan(0.3);
+    expect(activeStep(tp)).toBe(0);
+  });
+  it("jumps straight there with reduced motion", () => {
+    expect(textProgress(0, 2, counts, 0.016, true)).toBe(textSettled(2, 5));
   });
 });

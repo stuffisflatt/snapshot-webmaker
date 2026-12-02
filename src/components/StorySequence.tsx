@@ -6,7 +6,7 @@ import { SwapText } from "@/components/HeroHeader";
 import { CLINIC, CONFIG } from "@/lib/clinic";
 import { storyScrollDelta } from "@/lib/story-scroll";
 import { STORY_VIDEO_FRAMES, storyFrameIndex, storyFrameSrc } from "@/lib/story-timeline";
-import { activeStep, CORNER, frameTab, photoRise, railProgress, sceneProgress, stepLine, videoFrame } from "@/lib/story-motion";
+import { activeStep, CORNER, frameTab, photoRise, railProgress, sceneProgress, stepLine, textProgress, videoFrame } from "@/lib/story-motion";
 
 // The three steps and the clinic photos come from the clinic config.
 const STEPS = CONFIG.story.steps.map(s => ({ t: s.title, serif: s.serif, d: s.text, tags: s.tags }));
@@ -166,9 +166,13 @@ export function StoryScroll({ videoSrc, phoneVideoSrc, posterSrc, onBook }: { vi
       if (Math.abs(video.currentTime - time) >= 1 / 48) video.currentTime = time;
     };
     const schedule = () => { if (!raf && visible && !disposed) raf = requestAnimationFrame(render); };
-    function render() {
+    // Text progress runs on its own clock (see textProgress): scroll only decides which step is due.
+    let tp = 0, last = 0;
+    function render(now = performance.now()) {
       raf = 0;
       if (disposed || !visible || !section) return;
+      const dt = last ? (now - last) / 1000 : 0;
+      last = now;
       const p = sceneProgress(target), still = reduced.matches;
       // Stable grid: only the frame moves and resizes, exactly at scroll progress.
       if (frame) {
@@ -228,8 +232,13 @@ export function StoryScroll({ videoSrc, phoneVideoSrc, posterSrc, onBook }: { vi
       }
       // Step text: each line slides within its own mask, by a share of its own height.
       units ??= measure();
+      const due = activeStep(p);
+      tp = textProgress(tp, due, units.map(u => u.length), dt, still);
+      // Keep playing until the hand-over has landed, even if the scroll has stopped.
+      if (activeStep(tp) !== due || textProgress(tp, due, units.map(u => u.length), 0.016, still) !== tp) schedule();
+      else last = 0;
       units.forEach((stepUnits, s) => stepUnits.forEach((unit, l) => {
-        const line = stepLine(s, l, p, still);
+        const line = stepLine(s, l, tp, still);
         if ("words" in unit) {
           // One visual line: its words travel by the line's own height and are clipped by the
           // place where they rest, so only this line's window shows them.

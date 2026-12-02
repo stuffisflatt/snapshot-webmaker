@@ -127,3 +127,38 @@ export function railProgress(p: number, reduced = false): number {
   if (reduced) return (activeStep(p) + 1) / 3;
   return Math.min(1, Math.max(0, p));
 }
+
+/** How long one text hand-over plays, whatever its length in scroll. */
+export const TEXT_SWAP_SECONDS = 0.9;
+
+/** Progress at which step `step`'s text (`count` lines) has fully arrived. */
+export function textSettled(step: number, count: number): number {
+  return step === 0 ? 0 : STEP_IN[step]! + Math.max(0, count - 1) * LINE_STAGGER + LINE_IN;
+}
+
+/** The stretch of progress where step `step`'s text stands still. */
+function textRest(step: number, count: number): [number, number] {
+  const lo = textSettled(step, count);
+  return [lo, step === 2 ? 1 : Math.max(lo, STEP_OUT[step]! - 1e-4)];
+}
+
+/**
+ * Text progress one frame later. Scroll only picks the step that is due (`step`); the text then
+ * plays its hand-over on its own clock, the same choreography as before, in TEXT_SWAP_SECONDS,
+ * forward or backward. Stretches where nothing moves are skipped, so a hand-over starts at once.
+ * `counts` is how many lines each step has.
+ */
+export function textProgress(tp: number, step: number, counts: readonly number[], dt: number, reduced = false): number {
+  const [lo, hi] = textRest(step, counts[step] ?? 1);
+  if (tp >= lo && tp <= hi) return tp;
+  if (reduced) return tp < lo ? lo : hi;
+  const forward = tp < lo;
+  for (let k = 0; k < 3; k++) {
+    const [a, b] = textRest(k, counts[k] ?? 1);
+    if (tp >= a && tp <= b) tp = forward ? b : a;
+  }
+  const from = tp < STEP_OUT[1] ? 0 : 1;
+  const span = Math.max(.01, textSettled(from + 1, counts[from + 1] ?? 1) - STEP_OUT[from]!);
+  const next = tp + (forward ? 1 : -1) * (span / TEXT_SWAP_SECONDS) * Math.min(dt, .05);
+  return forward ? Math.min(lo, next) : Math.max(hi, next);
+}
