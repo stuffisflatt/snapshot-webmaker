@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activeStep, barWeight, photoRise, rise, sceneProgress, stepLine, videoFrame, VIDEO_FRAMES } from "./story-motion";
+import { activeStep, barWeight, photoRise, railFill, rise, sceneProgress, stepLine, videoFrame, VIDEO_FRAMES } from "./story-motion";
 
 describe("scroll-driven video frame", () => {
   it("starts on step 01", () => {
@@ -78,5 +78,17 @@ describe("frame tabs", () => {
     expect(frameTab(0, 0.3)).toBe(1);
     expect(frameTab(1, 0.2)).toBe(0);
     expect(Math.max(...Array.from({ length: 50 }, (_, i) => frameTab(0, i / 250)))).toBeGreaterThan(1);
+  });
+});
+
+describe("railFill", () => {
+  it("fills each step's segment in turn as the scroll moves through it", () => {
+    expect([0, 1, 2].map(s => railFill(s, 0))).toEqual([0, 0, 0]);
+    expect(railFill(0, 0.15)).toBeCloseTo(0.5);
+    expect([0, 1, 2].map(s => railFill(s, 0.3))).toEqual([1, 0, 0]);
+    expect([0, 1, 2].map(s => railFill(s, 1))).toEqual([1, 1, 1]);
+  });
+  it("shows whole segments with reduced motion", () => {
+    expect([0, 1, 2].map(s => railFill(s, 0.4, true))).toEqual([1, 1, 0]);
   });
 });

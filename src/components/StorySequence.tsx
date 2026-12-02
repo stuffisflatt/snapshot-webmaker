@@ -6,7 +6,7 @@ import { SwapText } from "@/components/HeroHeader";
 import { CLINIC, CONFIG } from "@/lib/clinic";
 import { storyScrollDelta } from "@/lib/story-scroll";
 import { STORY_VIDEO_FRAMES, storyFrameIndex, storyFrameSrc } from "@/lib/story-timeline";
-import { activeStep, CORNER, frameTab, photoRise, sceneProgress, stepLine, videoFrame } from "@/lib/story-motion";
+import { activeStep, CORNER, frameTab, photoRise, railFill, sceneProgress, stepLine, videoFrame } from "@/lib/story-motion";
 
 // The three steps and the clinic photos come from the clinic config.
 const STEPS = CONFIG.story.steps.map(s => ({ t: s.title, serif: s.serif, d: s.text, tags: s.tags }));
@@ -111,6 +111,8 @@ export function StoryScroll({ videoSrc, phoneVideoSrc, posterSrc, onBook }: { vi
     const frame = section.querySelector<HTMLElement>(".sx-video");
     const ext = section.querySelector<HTMLElement>(".sx-ext");
     const fillet = section.querySelector<HTMLElement>(".sx-fillet");
+    const railFills = [...section.querySelectorAll<HTMLElement>(".sx-rail-fill")];
+    const railHint = section.querySelector<HTMLElement>(".sx-rail-hint");
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     let raf = 0, target = 0, currentStep = 0;
     let visible = false, disposed = false;
@@ -168,6 +170,10 @@ export function StoryScroll({ videoSrc, phoneVideoSrc, posterSrc, onBook }: { vi
         photo.style.opacity = String(r.opacity);
         photo.style.transform = `translate3d(0, ${r.y * travel}px, 0) scale(${r.scaleX}, ${r.scaleY})`;
       });
+      // Progress rail: each step's segment fills 1:1 with the scroll, and the "scroll" hint
+      // fades out over the first few percent, as soon as the visitor has understood.
+      railFills.forEach((fill, s) => { fill.style.transform = `scaleY(${railFill(s, p, still)})`; });
+      if (railHint) railHint.style.opacity = String(Math.max(0, 1 - p / 0.06));
       // The shade drifts left to right and dips low mid-way, following the walk-through.
       if (shade && !still) shade.style.transform = `translate3d(${(p - .5) * 10}vw, ${Math.sin(p * Math.PI) * 5}vh, 0)`;
       // One frame deforms: it pours down under the rightmost photo, then stretches left across
@@ -251,6 +257,11 @@ export function StoryScroll({ videoSrc, phoneVideoSrc, posterSrc, onBook }: { vi
     <section ref={ref} id="how" aria-label="Ինչպես ենք աշխատում" className="sx" data-step={step}>
       <div className="sx-stage">
         <div className="sx-shade" aria-hidden="true" />
+        {/* Where you are in the three steps, and that scrolling moves you through them. */}
+        <div className="sx-rail" aria-hidden="true">
+          {STEPS.map((_, i) => <span key={i} className="sx-rail-seg"><span className="sx-rail-fill" /></span>)}
+          <span className="sx-rail-hint"><span className="sx-rail-word">Ոլորեք</span><svg viewBox="0 0 12 12"><path d="M6 2v8M2.5 6.5 6 10l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
+        </div>
         <div className="sx-grid">
           <div className="sx-media">
             <div className="sx-video">

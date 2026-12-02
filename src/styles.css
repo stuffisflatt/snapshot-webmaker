@@ -2436,3 +2436,21 @@ h3.service-trigger { margin: 0; }
     background: linear-gradient(rgb(14 14 16 / 0), #0e0e10 88%); pointer-events: none; }
   .faq-section .faq-content { border-top: 0; }
 }
+
+/* ---- Story progress rail -------------------------------------------------------------------
+   A slim vertical rail at the left edge of the pinned story: three segments, one per step, that
+   fill 1:1 with the scroll (set per frame in StorySequence). Under it, a quiet "scroll" hint that
+   fades as soon as scrolling starts. Pure wayfinding: it never takes input. */
+.sx-rail { position: absolute; z-index: 3; left: clamp(20px, 3vw, 44px); top: 50%; translate: 0 -50%;
+  display: flex; flex-direction: column; align-items: center; gap: 8px; width: 16px; pointer-events: none; }
+.sx-rail-seg { position: relative; width: 3px; height: clamp(44px, 7vh, 64px); border-radius: 999px; overflow: hidden; background: rgb(34 35 38 / .2); }
+.sx-rail-fill { position: absolute; inset: 0; border-radius: inherit; background: var(--hero-ink); transform: scaleY(0); transform-origin: top; will-change: transform; }
+.sx-rail-hint { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 6px; font-size: 12px; font-weight: 500; letter-spacing: .04em; color: rgb(34 35 38 / .72); }
+.sx-rail-word { writing-mode: vertical-rl; line-height: 1; }
+.sx-rail-hint svg { width: 12px; height: 12px; flex: none; }
+@media (max-width: 767px) {
+  /* Fits the 20px gutter left of the frame: centred 10px in, the label 12px wide. */
+  .sx-rail { left: 2px; gap: 6px; }
+  .sx-rail-seg { width: 2px; height: 40px; }
+  .sx-rail-hint { font-size: 11px; }
+}
