@@ -12,6 +12,9 @@ import { activeStep, CORNER, frameTab, photoRise, railProgress, sceneProgress, s
 const STEPS = CONFIG.story.steps.map(s => ({ t: s.title, serif: s.serif, d: s.text, tags: s.tags }));
 const PHOTOS = CONFIG.story.photos;
 
+/** Text as words, each its own box, so the script can move every visual line on its own. */
+const words = (text: string) => text.split(/(\s+)/).map((w, i) => w.trim() ? <span key={i} className="sx-w">{w}</span> : w);
+
 // The scrubbed video is encoded with a keyframe every few frames so any scroll
 // position decodes at once. Phones get a narrower crop of the same footage.
 export function StoryScroll({ videoSrc, phoneVideoSrc, posterSrc, onBook }: { videoSrc?: string; phoneVideoSrc?: string; posterSrc?: string; onBook: () => void }) {
@@ -120,7 +123,20 @@ export function StoryScroll({ videoSrc, phoneVideoSrc, posterSrc, onBook }: { vi
       if (!m) { m = { h: row.offsetHeight, r: getComputedStyle(row.firstElementChild ?? row).borderTopLeftRadius }; tagRows.set(row, m); }
       return m;
     };
-    const forgetTags = () => tagRows.clear();
+    // Text blocks (title, description) move one visual line at a time: their words are grouped
+    // by the row they sit on, and each row gets its own place in the stagger and its own mask.
+    // Measured from layout (offsetTop ignores transforms) once, and again after a resize.
+    type Unit = { el: HTMLElement } | { words: HTMLElement[]; h: number };
+    let units: Unit[][] | null = null;
+    const measure = (): Unit[][] => lines.map(stepLines => stepLines.flatMap((el): Unit[] => {
+      const ws = [...el.querySelectorAll<HTMLElement>(".sx-w")];
+      if (!ws.length) return [{ el }];
+      const rows = new Map<number, HTMLElement[]>();
+      for (const w of ws) { const top = Math.round(w.offsetTop); rows.set(top, [...(rows.get(top) ?? []), w]); }
+      return [...rows.entries()].sort((a, b) => a[0] - b[0]).map(([, row]) => ({ words: row, h: row[0]!.offsetHeight || 1 }));
+    }));
+    const forgetTags = () => { tagRows.clear(); units = null; };
+    void document.fonts?.ready.then(() => { units = null; schedule(); });
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     let raf = 0, target = 0, currentStep = 0;
     let visible = false, disposed = false;
@@ -211,8 +227,23 @@ export function StoryScroll({ videoSrc, phoneVideoSrc, posterSrc, onBook }: { vi
         if (frame) frame.style.borderRadius = `${CORNER}px ${CORNER}px ${Math.max(0, CORNER - height)}px ${Math.min(CORNER, left)}px`;
       }
       // Step text: each line slides within its own mask, by a share of its own height.
-      lines.forEach((stepLines, s) => stepLines.forEach((el, l) => {
+      units ??= measure();
+      units.forEach((stepUnits, s) => stepUnits.forEach((unit, l) => {
         const line = stepLine(s, l, p, still);
+        if ("words" in unit) {
+          // One visual line: its words travel by the line's own height and are clipped by the
+          // place where they rest, so only this line's window shows them.
+          const shift = line.y * unit.h;
+          const top = line.leaving ? Math.max(0, -shift) : 0, bottom = Math.max(0, shift);
+          const clip = top || bottom ? `inset(${top}px -.4em ${bottom}px -.4em)` : "none";
+          for (const w of unit.words) {
+            w.style.opacity = String(line.opacity);
+            w.style.transform = `translate3d(0, ${shift}px, 0) scaleY(${line.scaleY})`;
+            w.style.clipPath = clip;
+          }
+          return;
+        }
+        const { el } = unit;
         el.style.opacity = String(line.opacity);
         el.style.transform = `translate3d(0, ${line.y * 100}%, 0) scaleY(${line.scaleY})`;
         if (el.classList.contains("sx-tags")) {
@@ -296,8 +327,8 @@ export function StoryScroll({ videoSrc, phoneVideoSrc, posterSrc, onBook }: { vi
               {STEPS.map((s, i) => (
                 <div key={i} className="sx-step" aria-hidden={i !== step} inert={i !== step}>
                   <div className="sx-line"><span className="sx-num"><span className="sx-num-big">{String(i + 1).padStart(2, "0")}</span><span className="sx-count">{i + 1}/{STEPS.length}</span></span></div>
-                  <div className="sx-line"><h2 className="sx-title">{s.t} <span className="sx-title-serif">{s.serif}</span></h2></div>
-                  <div className="sx-line"><p className="sx-desc">{s.d}</p></div>
+                  <div className="sx-line"><h2 className="sx-title">{words(s.t)} <span className="sx-title-serif">{words(s.serif)}</span></h2></div>
+                  <div className="sx-line"><p className="sx-desc">{words(s.d)}</p></div>
                   <div className="sx-line"><ul className="sx-tags">{s.tags.map(tag => <li key={tag} className="sx-tag">{tag}</li>)}</ul></div>
                   {i === 2 && <div className="sx-line"><div className="sx-actions">
                     <Button variant="ghost" className="clinic-hero-cta clinic-hero-cta-book" onClick={onBook}><CalendarCheck /><SwapText text="Ամրագրել այցը" hover="Ընտրել ժամը" /><ArrowUpRight /></Button>

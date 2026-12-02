@@ -2459,3 +2459,9 @@ h3.service-trigger { margin: 0; }
 /* Tag rows are not cut by the line's straight mask: each tag is clipped by its own rounded
    shape instead (clip-path set per frame in StorySequence). */
 .sx .sx-line:has(.sx-tags) { overflow: visible; }
+/* Title and description move one visual line at a time (StorySequence groups their words by
+   row): the block itself stays put and unmasked, its words carry the motion and the mask. */
+.sx .sx-line:has(.sx-w) { overflow: visible; }
+.sx .sx-line:has(.sx-w) > * { transform: none !important; }
+.sx-w { display: inline-block; transform-origin: 50% 100%; will-change: transform; }
+.sx-step:not(:first-child) .sx-w { clip-path: inset(0 0 100% 0); }
