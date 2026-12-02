@@ -2439,12 +2439,12 @@ h3.service-trigger { margin: 0; }
 
 /* ---- Story progress line -------------------------------------------------------------------
    One hairline at the left of the story, centred on the frame and text, that fills 1:1 with the
-   scroll (set per frame in StorySequence). It sits inside .sx-grid, so it rises in and lifts away
-   with the rest of the section. Pure wayfinding: it never takes input. */
-.sx-rail { position: absolute; z-index: 2; top: 50%; translate: 0 -50%; left: calc(-1 * clamp(40px, 4vw, 72px));
-  width: 2px; height: clamp(200px, 34vh, 320px); border-radius: 999px; overflow: hidden;
+   scroll (set per frame in StorySequence). It sits inside .sx-video, just off its left edge, so it
+   follows the frame as it reshapes and rises in and lifts away with the rest of the section. Pure wayfinding: it never takes input. */
+.sx-rail { position: absolute; z-index: 2; top: 50%; translate: 0 -50%; left: -22px;
+  width: 2px; height: clamp(180px, 28vh, 260px); border-radius: 999px; overflow: hidden;
   background: rgb(34 35 38 / .16); pointer-events: none; }
 .sx-rail-fill { position: absolute; inset: 0; border-radius: inherit; background: var(--hero-ink);
   transform: scaleY(0); transform-origin: top; will-change: transform; }
 /* Phones: centred in the 20px gutter left of the frame. */
-@media (max-width: 767px) { .sx-rail { left: -11px; height: clamp(180px, 30vh, 260px); } }
+@media (max-width: 767px) { .sx-rail { left: -11px; height: 70%; } }

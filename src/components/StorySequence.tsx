@@ -255,11 +255,11 @@ export function StoryScroll({ videoSrc, phoneVideoSrc, posterSrc, onBook }: { vi
       <div className="sx-stage">
         <div className="sx-shade" aria-hidden="true" />
         <div className="sx-grid">
-          {/* Progress through the three steps. It lives in the content layer, so it arrives and
-              leaves with the frame and the text. */}
-          <div className="sx-rail" aria-hidden="true"><span className="sx-rail-fill" /></div>
           <div className="sx-media">
             <div className="sx-video">
+              {/* Progress through the three steps, pinned to the frame’s left edge: it moves, arrives
+                  and leaves with the frame. */}
+              <div className="sx-rail" aria-hidden="true"><span className="sx-rail-fill" /></div>
               {stills
                 ? <img ref={frameRef} className="sx-still" src={storyFrameSrc(0)} alt="" aria-hidden="true" width={720} height={405} decoding="async" />
                 : src && <video ref={videoRef} src={blobSrc} poster={posterSrc} muted playsInline preload="auto" aria-hidden="true" disablePictureInPicture />}

@@ -68,8 +68,9 @@ const PHOTO_TRAVEL = 0.16;
 export const photoRise = (index: number, p: number, reduced = false) =>
   rise(seg(p, PHOTO_STARTS[index]!, PHOTO_STARTS[index]! + PHOTO_TRAVEL), reduced);
 
-/** Each step's lines rise in from behind a mask, then lift out the same way for the next. */
-export const STEP_IN = [0.02, 0.36, 0.69] as const;
+/** Each step's lines rise in from behind a mask, then lift out the same way for the next. The
+ * next step starts rising the moment the previous one starts leaving, so the hand-over is one push. */
+export const STEP_IN = [0.02, 0.3, 0.63] as const;
 export const STEP_OUT = [0.3, 0.63, Infinity] as const;
 const LINE_IN = 0.09, LINE_OUT = 0.05, LINE_STAGGER = 0.025;
 /** Lines travel a little more than their own height so they fully clear the mask, overshoot room included. */
