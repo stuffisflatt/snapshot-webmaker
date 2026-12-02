@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activeStep, barWeight, photoRise, railFill, rise, sceneProgress, stepLine, videoFrame, VIDEO_FRAMES } from "./story-motion";
+import { activeStep, barWeight, photoRise, railProgress, rise, sceneProgress, stepLine, videoFrame, VIDEO_FRAMES } from "./story-motion";
 
 describe("scroll-driven video frame", () => {
   it("starts on step 01", () => {
@@ -81,14 +81,16 @@ describe("frame tabs", () => {
   });
 });
 
-describe("railFill", () => {
-  it("fills each step's segment in turn as the scroll moves through it", () => {
-    expect([0, 1, 2].map(s => railFill(s, 0))).toEqual([0, 0, 0]);
-    expect(railFill(0, 0.15)).toBeCloseTo(0.5);
-    expect([0, 1, 2].map(s => railFill(s, 0.3))).toEqual([1, 0, 0]);
-    expect([0, 1, 2].map(s => railFill(s, 1))).toEqual([1, 1, 1]);
+describe("railProgress", () => {
+  it("follows the scroll from empty to full", () => {
+    expect(railProgress(0)).toBe(0);
+    expect(railProgress(0.5)).toBeCloseTo(0.5);
+    expect(railProgress(1)).toBe(1);
+    expect(railProgress(1.2)).toBe(1);
   });
-  it("shows whole segments with reduced motion", () => {
-    expect([0, 1, 2].map(s => railFill(s, 0.4, true))).toEqual([1, 1, 0]);
+  it("moves in whole steps with reduced motion", () => {
+    expect(railProgress(0.1, true)).toBeCloseTo(1 / 3);
+    expect(railProgress(0.4, true)).toBeCloseTo(2 / 3);
+    expect(railProgress(0.9, true)).toBe(1);
   });
 });

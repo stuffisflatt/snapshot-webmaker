@@ -118,15 +118,11 @@ export function frameTab(index: number, p: number, reduced = false): number {
 export const CORNER = 12;
 export const cornerRadius = (neighbourTab: number) => CORNER * (1 - clamp01(neighbourTab));
 
-/** Where each step's share of the scroll starts and ends, for the progress rail. */
-const RAIL_BOUNDS = [0, STEP_OUT[0], STEP_OUT[1], 1] as const;
-
 /**
- * How full a step's segment of the progress rail is (0..1) at scroll progress p: it fills 1:1 with
- * the scroll through that step's share. With reduced motion, segments are simply full or empty.
+ * How full the story's progress line is (0..1) at scroll progress p: it follows the scroll 1:1.
+ * With reduced motion it moves in whole steps instead (a third per step).
  */
-export function railFill(step: number, p: number, reduced = false): number {
-  const from = RAIL_BOUNDS[step] ?? 0, to = RAIL_BOUNDS[step + 1] ?? 1;
-  if (reduced) return activeStep(p) >= step ? 1 : 0;
-  return Math.min(1, Math.max(0, (p - from) / (to - from)));
+export function railProgress(p: number, reduced = false): number {
+  if (reduced) return (activeStep(p) + 1) / 3;
+  return Math.min(1, Math.max(0, p));
 }
