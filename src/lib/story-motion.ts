@@ -77,7 +77,7 @@ const LINE_IN = 0.09, LINE_OUT = 0.05, LINE_STAGGER = 0.025;
 const TRAVEL = 1.6;
 
 /** A masked text line: `y` as a share of the line's own height (positive = below, negative = above). */
-export type Line = { y: number; scaleY: number; opacity: number };
+export type Line = { y: number; scaleY: number; opacity: number; leaving?: boolean };
 
 export function stepLine(step: number, line: number, p: number, reduced = false): Line {
   const start = STEP_IN[step]! + line * LINE_STAGGER;
@@ -85,7 +85,7 @@ export function stepLine(step: number, line: number, p: number, reduced = false)
   // Step 01 is already on screen when the section arrives.
   const enter = step === 0 ? 1 : seg(p, start, start + LINE_IN);
   if (reduced) return { y: 0, scaleY: 1, opacity: Math.min(enter, 1 - leave) > 0.5 ? 1 : 0 };
-  if (leave > 0) return { y: -smooth(leave) * TRAVEL, scaleY: 1, opacity: 1 };
+  if (leave > 0) return { y: -smooth(leave) * TRAVEL, scaleY: 1, opacity: 1, leaving: true };
   const r = rise(enter);
   return { y: r.y * TRAVEL, scaleY: r.scaleY, opacity: 1 };
 }

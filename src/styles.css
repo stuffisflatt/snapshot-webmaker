@@ -2456,3 +2456,6 @@ h3.service-trigger { margin: 0; }
 }
 /* Phones: the title, text, tags and buttons take the frame's width, so they share its left edge. */
 @media (max-width: 767px) { .sx .sx-text { width: var(--sx-fw, 100%); max-width: 100%; justify-self: center; } }
+/* Tag rows are not cut by the line's straight mask: each tag is clipped by its own rounded
+   shape instead (clip-path set per frame in StorySequence). */
+.sx .sx-line:has(.sx-tags) { overflow: visible; }

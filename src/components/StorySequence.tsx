@@ -112,6 +112,15 @@ export function StoryScroll({ videoSrc, phoneVideoSrc, posterSrc, onBook }: { vi
     const ext = section.querySelector<HTMLElement>(".sx-ext");
     const fillet = section.querySelector<HTMLElement>(".sx-fillet");
     const railFill = section.querySelector<HTMLElement>(".sx-rail-fill");
+    // Tag rows: each tag is masked by its own rounded shape instead of the row's straight edge.
+    // Row height and tag radius are read once and again after a resize, never per frame.
+    const tagRows = new Map<HTMLElement, { h: number; r: string }>();
+    const tagRow = (row: HTMLElement) => {
+      let m = tagRows.get(row);
+      if (!m) { m = { h: row.offsetHeight, r: getComputedStyle(row.firstElementChild ?? row).borderTopLeftRadius }; tagRows.set(row, m); }
+      return m;
+    };
+    const forgetTags = () => tagRows.clear();
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     let raf = 0, target = 0, currentStep = 0;
     let visible = false, disposed = false;
@@ -206,6 +215,16 @@ export function StoryScroll({ videoSrc, phoneVideoSrc, posterSrc, onBook }: { vi
         const line = stepLine(s, l, p, still);
         el.style.opacity = String(line.opacity);
         el.style.transform = `translate3d(0, ${line.y * 100}%, 0) scaleY(${line.scaleY})`;
+        if (el.classList.contains("sx-tags")) {
+          // Each tag keeps a window where it rests and is clipped by that window with its own
+          // rounded corners: it lifts out of the top when leaving and rises from the bottom when
+          // arriving. The settle overshoot is never clipped.
+          const { h, r } = tagRow(el);
+          const shift = line.y * h;
+          const top = line.leaving ? Math.max(0, -shift) : 0, bottom = Math.max(0, shift);
+          const clip = top || bottom ? `inset(${top}px 0 ${bottom}px 0 round ${r})` : "";
+          for (const tag of el.children) (tag as HTMLElement).style.clipPath = clip;
+        }
       }));
       const nextStep = activeStep(p);
       if (nextStep !== currentStep) { currentStep = nextStep; setStep(nextStep); }
@@ -239,6 +258,7 @@ export function StoryScroll({ videoSrc, phoneVideoSrc, posterSrc, onBook }: { vi
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("wheel", onWheel, { passive: false });
     window.addEventListener("resize", update);
+    window.addEventListener("resize", forgetTags);
     reduced.addEventListener("change", update);
     video?.addEventListener("loadedmetadata", syncVideo);
     video?.addEventListener("seeked", syncVideo);
@@ -246,6 +266,7 @@ export function StoryScroll({ videoSrc, phoneVideoSrc, posterSrc, onBook }: { vi
     return () => {
       disposed = true; observer.disconnect(); cancelAnimationFrame(raf);
       window.removeEventListener("scroll", onScroll); window.removeEventListener("resize", update);
+      window.removeEventListener("resize", forgetTags);
       window.removeEventListener("wheel", onWheel);
       reduced.removeEventListener("change", update);
       video?.removeEventListener("loadedmetadata", syncVideo);
