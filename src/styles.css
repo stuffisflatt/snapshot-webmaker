@@ -614,8 +614,8 @@
 
 /* Hero lettering, lowercase in Nyght Serif italic (Maksym Kobuzan, SIL Open Font License;
    licence in public/fonts/nyght-serif-LICENSE.txt). Regular 400 / Medium 500. */
-@font-face { font-family: "Nyght Serif"; src: url("/fonts/nyght-serif-regular-italic.otf") format("opentype"); font-weight: 400; font-style: italic; font-display: swap; }
-@font-face { font-family: "Nyght Serif"; src: url("/fonts/nyght-serif-medium-italic.otf") format("opentype"); font-weight: 500; font-style: italic; font-display: swap; }
+@font-face { font-family: "Nyght Serif"; src: url("/fonts/nyght-serif-regular-italic.otf") format("opentype"); font-weight: 400; font-style: italic; font-display: block; }
+@font-face { font-family: "Nyght Serif"; src: url("/fonts/nyght-serif-medium-italic.otf") format("opentype"); font-weight: 500; font-style: italic; font-display: block; }
 .clinic-headline { font-family: "Nyght Serif", "Cormorant", serif; font-style: italic; font-weight: 400; letter-spacing: -.02em; }
 /* Headline 1.5x smaller across sizes. */
 .clinic-headline { font-size: clamp(77px, 8.27vw, 173px); }

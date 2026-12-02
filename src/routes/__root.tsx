@@ -85,9 +85,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preload", as: "image", href: CONFIG.hero.poster, media: "(min-width: 768px)" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+      // The headline font loads first and never swaps in late: the page waits for it (block)
+      // instead of flashing a stand-in font for a moment on refresh.
+      { rel: "preload", as: "font", type: "font/otf", href: "/fonts/nyght-serif-regular-italic.otf", crossOrigin: "anonymous" },
+      // The headline's script initial: only its own letter(s) are downloaded (a tiny file), and
+      // it is hidden until ready (display=block) rather than drawn in a fallback font first.
+      ...(CONFIG.headline.swash ? [{
+        rel: "stylesheet",
+        href: `https://fonts.googleapis.com/css2?family=Mrs+Saint+Delafield&text=${encodeURIComponent(CONFIG.headline.swash)}&display=block`,
+      }] : []),
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Mrs+Saint+Delafield&family=Noto+Sans+Armenian:wght@300;400;500;600;700&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Noto+Sans+Armenian:wght@300;400;500;600;700&display=swap",
       },
       {
         rel: "stylesheet",
