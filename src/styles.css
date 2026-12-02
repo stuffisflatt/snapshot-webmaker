@@ -2463,5 +2463,5 @@ h3.service-trigger { margin: 0; }
    row): the block itself stays put and unmasked, its words carry the motion and the mask. */
 .sx .sx-line:has(.sx-w) { overflow: visible; }
 .sx .sx-line:has(.sx-w) > * { transform: none !important; }
-.sx-w { display: inline-block; transform-origin: 50% 100%; will-change: transform; }
+.sx-w { display: inline-block; transform-origin: 50% 100%; }
 .sx-step:not(:first-child) .sx-w { clip-path: inset(0 0 100% 0); }

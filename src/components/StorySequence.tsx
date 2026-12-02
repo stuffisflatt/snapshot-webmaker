@@ -136,6 +136,16 @@ export function StoryScroll({ videoSrc, phoneVideoSrc, posterSrc, onBook }: { vi
       return [...rows.entries()].sort((a, b) => a[0] - b[0]).map(([, row]) => ({ words: row, h: row[0]!.offsetHeight || 1 }));
     }));
     const forgetTags = () => { tagRows.clear(); units = null; };
+    // Style writes only when a value actually changes: most lines sit still most of the time,
+    // and rewriting ~150 word styles every scroll frame is what made the step points stutter.
+    const written = new WeakMap<HTMLElement, Record<string, string>>();
+    const put = (el: HTMLElement, prop: "opacity" | "transform" | "clipPath", value: string) => {
+      let w = written.get(el);
+      if (!w) { w = {}; written.set(el, w); }
+      if (w[prop] === value) return;
+      w[prop] = value;
+      el.style[prop] = value;
+    };
     void document.fonts?.ready.then(() => { units = null; schedule(); });
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     let raf = 0, target = 0, currentStep = 0;
@@ -246,15 +256,16 @@ export function StoryScroll({ videoSrc, phoneVideoSrc, posterSrc, onBook }: { vi
           const top = line.leaving ? Math.max(0, -shift) : 0, bottom = Math.max(0, shift);
           const clip = top || bottom ? `inset(${top}px -.4em ${bottom}px -.4em)` : "none";
           for (const w of unit.words) {
-            w.style.opacity = String(line.opacity);
-            w.style.transform = `translate3d(0, ${shift}px, 0) scaleY(${line.scaleY})`;
-            w.style.clipPath = clip;
+            put(w, "opacity", String(line.opacity));
+            // 2D, and none at rest: a word never gets its own compositor layer.
+            put(w, "transform", shift || line.scaleY !== 1 ? `translate(0, ${shift.toFixed(2)}px) scaleY(${line.scaleY.toFixed(4)})` : "none");
+            put(w, "clipPath", clip);
           }
           return;
         }
         const { el } = unit;
-        el.style.opacity = String(line.opacity);
-        el.style.transform = `translate3d(0, ${line.y * 100}%, 0) scaleY(${line.scaleY})`;
+        put(el, "opacity", String(line.opacity));
+        put(el, "transform", `translate3d(0, ${(line.y * 100).toFixed(2)}%, 0) scaleY(${line.scaleY.toFixed(4)})`);
         if (el.classList.contains("sx-tags")) {
           // Each tag keeps a window where it rests and is clipped by that window with its own
           // rounded corners: it lifts out of the top when leaving and rises from the bottom when
@@ -263,7 +274,7 @@ export function StoryScroll({ videoSrc, phoneVideoSrc, posterSrc, onBook }: { vi
           const shift = line.y * h;
           const top = line.leaving ? Math.max(0, -shift) : 0, bottom = Math.max(0, shift);
           const clip = top || bottom ? `inset(${top}px 0 ${bottom}px 0 round ${r})` : "";
-          for (const tag of el.children) (tag as HTMLElement).style.clipPath = clip;
+          for (const tag of el.children) put(tag as HTMLElement, "clipPath", clip);
         }
       }));
       const nextStep = activeStep(p);
