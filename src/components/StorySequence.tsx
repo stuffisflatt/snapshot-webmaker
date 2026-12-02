@@ -154,7 +154,7 @@ export function StoryScroll({ videoSrc, phoneVideoSrc, posterSrc, onBook }: { vi
           const scale = phone ? 1 + (pose.scale - 1) * .2 : pose.scale;
           const aspect = phone ? 4 / 3 : pose.aspect;
           const width = phone
-            ? Math.min(window.innerWidth - 40, Math.max(220, window.innerHeight - 340))
+            ? Math.min(window.innerWidth - 56, Math.max(220, window.innerHeight - 340))
             : Math.min(media.offsetWidth * scale, window.innerWidth - 40, Math.max(180, window.innerHeight - 190) * pose.aspect);
           frame.style.width = `${width}px`;
           if (phone) section.style.setProperty("--sx-frame", `${frame.offsetHeight}px`); // frame height, title sits above it

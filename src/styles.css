@@ -2446,5 +2446,11 @@ h3.service-trigger { margin: 0; }
   background: rgb(34 35 38 / .16); pointer-events: none; }
 .sx-rail-fill { position: absolute; inset: 0; border-radius: inherit; background: var(--hero-ink);
   transform: scaleY(0); transform-origin: top; will-change: transform; }
-/* Phones: centred in the 20px gutter left of the frame. */
-@media (max-width: 767px) { .sx-rail { left: -11px; height: 70%; } }
+/* Phones: centred in the 28px gutter left of the frame. */
+@media (max-width: 767px) { .sx-rail { left: -15px; height: 70%; } }
+/* Phones: a hairline-thin frame (4px) with concentric corners (12px outer = 8px inner + 4px), and
+   the frame itself 16px narrower than before, so the video sits in a little more air. */
+@media (max-width: 767px) {
+  .sx .sx-video { padding: 4px; }
+  .sx .sx-video video, .sx .sx-video .sx-still { border-radius: 8px; clip-path: inset(0 round 8px); }
+}
