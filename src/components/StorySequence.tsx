@@ -157,7 +157,10 @@ export function StoryScroll({ videoSrc, phoneVideoSrc, posterSrc, onBook }: { vi
             ? Math.min(window.innerWidth - 56, Math.max(220, window.innerHeight - 340))
             : Math.min(media.offsetWidth * scale, window.innerWidth - 40, Math.max(180, window.innerHeight - 190) * pose.aspect);
           frame.style.width = `${width}px`;
-          if (phone) section.style.setProperty("--sx-frame", `${frame.offsetHeight}px`); // frame height, title sits above it
+          if (phone) { // frame height (the title sits above it) and width (title and text share its left edge)
+            section.style.setProperty("--sx-frame", `${frame.offsetHeight}px`);
+            section.style.setProperty("--sx-fw", `${width}px`);
+          }
           section.style.setProperty("--sx-ar", String(aspect));
         }
       }

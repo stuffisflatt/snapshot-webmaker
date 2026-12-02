@@ -2454,3 +2454,5 @@ h3.service-trigger { margin: 0; }
   .sx .sx-video { padding: 4px; }
   .sx .sx-video video, .sx .sx-video .sx-still { border-radius: 8px; clip-path: inset(0 round 8px); }
 }
+/* Phones: the title, text, tags and buttons take the frame's width, so they share its left edge. */
+@media (max-width: 767px) { .sx .sx-text { width: var(--sx-fw, 100%); max-width: 100%; justify-self: center; } }
