@@ -26,7 +26,7 @@ export const S = {
   sending: "Ուղարկում ենք…", //                         "Sending…"
   consent_line: "Ուղարկելով՝ համաձայնում եք, որ կլինիկան կապվի Ձեզ հետ այս համարով։", // PLACEHOLDER "By sending, you agree the clinic may contact you on this number."
   error_name: "Գրեք Ձեր անունը", //                     "Please enter your name"
-  error_phone: "Գրեք համարը՝ օրինակ 55 123456", //      "Enter the number, e.g. 55 123456" (after the +374 prefix)
+  error_phone: "Գրեք համարը՝ օրինակ +374 55 123456", //      "Enter the number, e.g. 55 123456" (after the +374 prefix)
 
   // Step 2: how to reach you
   choose_caption: "Հայտը պահված է", //                  "Request saved"
@@ -60,7 +60,7 @@ export const S = {
 
   // Fallback: the request could not be sent
   fallback_title: "Հաստատեք գրանցումը", //              "Confirm your booking" (the request could not be sent)
-  choose_named: "{name}, ընտրեք Ձեզ հարմար տարբերակը՝ գրանցումը հաստատելու համար, և մենք կկապվենք Ձեզ հետ։", // "{name}, pick the way that suits you…"
+  choose_named: "Հարգելի {name}, ընտրեք Ձեզ հարմար տարբերակը՝ գրանցումը հաստատելու համար, և մենք կկապվենք Ձեզ հետ։", // "{name}, pick the way that suits you…"
   msg_perks: "Կամ ստացեք գրանցման հաստատումն ու այցից առաջ հիշեցումները մեսենջերով՝", // "Or get the booking confirmation and reminders before the visit by messenger:"
   fallback_text: "Ընտրեք Ձեզ հարմար տարբերակը՝ գրանցումը հաստատելու համար, և մենք կկապվենք Ձեզ հետ։", // "Pick the way that suits you to confirm the booking, and we'll get in touch."
   retry: "Փորձել կրկին", //                             "Try again"

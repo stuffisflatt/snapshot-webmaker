@@ -180,9 +180,11 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
     const next = { name: false, day: !day, phone: !normalized }; // the name is not checked
     setErrors(next);
     if (next.day || next.phone) {
-      const target = ref.current?.querySelector<HTMLElement>(next.day ? ".bk-day" : "#bf-phone");
-      target?.focus();
-      target?.scrollIntoView({ block: "center", behavior: "smooth" });
+      const target = ref.current?.querySelector<HTMLElement>(next.day ? "#bf-days" : "#bf-phone");
+      requestAnimationFrame(() => {
+        target?.scrollIntoView({ block: "center", behavior: "smooth" });
+        (next.day ? target?.querySelector<HTMLElement>(".bk-day") : target)?.focus({ preventScroll: true });
+      });
       return;
     }
     // Honeypot: a hidden field only bots fill. They see the normal next step; nothing is sent.
@@ -248,7 +250,7 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
   const summary = (() => {
     const d = days.find(x => x.key === day);
     const tm = TIMES.find(v => v.id === time)!;
-    return [service !== CONSULT ? service : "", doctor !== FIRST_AVAILABLE ? doctor : "", d ? `${d.weekday}, ${d.date} ${d.month}` : "", `${tm.label} ${tm.hint}`].filter(Boolean);
+    return [doctor !== FIRST_AVAILABLE ? doctor : "", d ? `${d.weekday}, ${d.date} ${d.month}` : "", `${tm.label} ${tm.hint}`].filter(Boolean);
   })();
 
   // The top button steps back: to the form from step 2 or the fallback, to step 2 from the confirmation.
@@ -289,18 +291,20 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
                   <button type="button" className="bk-chip" aria-pressed={service === CONSULT} onClick={() => { setService(CONSULT); setPickingService(false); }}>
                     <span>{CONSULT}</span>
                   </button>
-                  {/* The picked service shows as its own chip; the arrow alone opens the list. */}
-                  {service !== CONSULT && (
-                    <button type="button" className="bk-chip" aria-pressed="true" onClick={() => setPickingService(p => !p)}><span>{service}</span></button>
-                  )}
                   <button type="button" className="bk-chip bk-chip-arrow" aria-label={S.pick_service} aria-expanded={pickingService} aria-controls="bk-service-list" onClick={() => setPickingService(p => !p)}>
                     <ChevronDown className="bk-chip-chevron" data-open={pickingService} aria-hidden="true" />
                   </button>
                 </div>
+                {/* The picked service sits right under the main chip. */}
+                {service !== CONSULT && (
+                  <div className="bk-chips bf-picked">
+                    <button type="button" className="bk-chip" aria-pressed="true" onClick={() => setPickingService(p => !p)}><span>{service}</span></button>
+                  </div>
+                )}
                 {pickingService && (
                   <>
                     <div id="bk-service-list" className="bk-chips bk-doctor-list">
-                      {SERVICES.map(s => (
+                      {SERVICES.filter(s => s.title !== service).map(s => (
                         <button key={s.id} type="button" className="bk-chip" aria-pressed={service === s.title} onClick={() => { setService(s.title); setPickingService(false); }}>
                           <span>{s.title}</span>
                         </button>
@@ -317,16 +321,18 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
                   <button type="button" className="bk-chip" aria-pressed={doctor === FIRST_AVAILABLE} onClick={() => { setDoctor(FIRST_AVAILABLE); setPicking(false); }}>
                     <span>{FIRST_AVAILABLE}</span>
                   </button>
-                  {doctor !== FIRST_AVAILABLE && (
-                    <button type="button" className="bk-chip" aria-pressed="true" onClick={() => setPicking(p => !p)}><span>{doctor}</span></button>
-                  )}
                   <button type="button" className="bk-chip bk-chip-arrow" aria-label="Ընտրել բժշկին" aria-expanded={picking} aria-controls="bk-doctor-list" onClick={() => setPicking(p => !p)}>
                     <ChevronDown className="bk-chip-chevron" data-open={picking} aria-hidden="true" />
                   </button>
                 </div>
+                {doctor !== FIRST_AVAILABLE && (
+                  <div className="bk-chips bf-picked">
+                    <button type="button" className="bk-chip" aria-pressed="true" onClick={() => setPicking(p => !p)}><span>{doctor}</span></button>
+                  </div>
+                )}
                 {picking && (
                   <div id="bk-doctor-list" className="bk-chips bk-doctor-list">
-                    {doctors.filter(d => d !== FIRST_AVAILABLE).map(d => (
+                    {doctors.filter(d => d !== FIRST_AVAILABLE && d !== doctor).map(d => (
                       <button key={d} type="button" className="bk-chip" aria-pressed={doctor === d} onClick={() => { setDoctor(d); setPicking(false); }}>
                         <span>{d}</span>{DOCTORS.find(x => x.name === d) && <small>{DOCTORS.find(x => x.name === d)!.specialty}</small>}
                       </button>
@@ -335,7 +341,7 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
                 )}
               </fieldset>
 
-              <fieldset className="bk-group">
+              <fieldset id="bf-days" className="bk-group">
                 <legend className="bk-label">Նախընտրելի օր</legend>
                 <div className="bk-days">
                   {days.map(d => (
@@ -344,7 +350,7 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
                     </button>
                   ))}
                 </div>
-                {errors.day && <span id="bf-day-error" className="bf-error" role="alert">{S.error_day}</span>}
+                {errors.day && <span id="bf-day-error" className="bf-error-pill" role="alert">{S.error_day}</span>}
               </fieldset>
               <Chips label={S.time_label} note={S.time_hint} value={time} onChange={setTime} options={TIMES.map(x => ({ id: x.id, text: x.label, hint: x.hint }))} />
 
@@ -420,7 +426,7 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
                   </div>
                   {(() => {
                     const text = app ? (msgError ? S.error_phone : fmt(S.check_number, { app: MESSENGER_NAMES[app] })) : S.msg_fast;
-                    return <p id="bf-msg-hint" key={text} className="bf-hint bf-hint-dark bf-swap" data-error={msgError || undefined}>{text}</p>;
+                    return <p id="bf-msg-hint" key={text} className={`bf-hint bf-hint-dark bf-swap${app ? " bf-hint-pill" : ""}`} data-error={msgError || undefined}>{text}</p>;
                   })()}
                 </div>
               )}
