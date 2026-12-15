@@ -36,6 +36,10 @@ export const S = {
 
   // Step 3: confirmation
   received_title: "Ձեր հայտը ստացվեց", //               "We got your request"
+  check_app_title: "Ստուգեք Ձեր {app}-ը", //              "Check your {app}"
+  check_app_note: "Գրանցման հաստատումը կստանաք այնտեղ։", // "You'll get the booking confirmation there."
+  time_label: "Ընտրեք մոտավոր ժամ", //                    "Pick an approximate time"
+  time_hint: "Ճշգրիտ ժամը կհաստատենք Ձեզ հետ գրանցումից հետո։", // "We'll confirm the exact time with you after you book."
   soon_call: "Կզանգահարենք Ձեզ {minutes} րոպեի ընթացքում։", //            "We'll call you within 15 minutes."
   soon_message: "Կգրենք Ձեզ {app}-ով {minutes} րոպեի ընթացքում։", //       "We'll write to you on {app} within 15 minutes."
   later_call: "Կզանգահարենք Ձեզ {day}՝ ժամը {time}-ին։", //               "We'll call you tomorrow at {opening time}."
@@ -73,7 +77,7 @@ export const S = {
   faq_night_q: "Կարո՞ղ եմ գրել գիշերը", //              PLACEHOLDER "Can I write at night?"
 
   back: "Հետ", //                                       "Back"
-  call_confirmed: "Գրանցումը հաստատված է", //             "Booking confirmed"
+  call_confirmed: "Կզանգահարենք Ձեզ", //                  "We'll call you"
   called_soon: "Շուտով կզանգահարենք Ձեզ։", //            "We'll call you soon."
   called_later: "Հիմա աշխատանքային ժամ չէ․ կզանգահարենք {day}՝ ժամը {time}-ին։", // "It's outside working hours: we'll call you {day} at {time}."
   msg_fast: "Viber-ով կամ WhatsApp-ով՝ ավտոմատ, արագ և 24/7", // "By Viber or WhatsApp: automatic, fast and 24/7"

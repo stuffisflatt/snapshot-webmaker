@@ -238,7 +238,7 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
     else { setStep("form"); setApp(null); setCalled(false); }
   };
 
-  const title = { form: S.form_title, choose: S.fallback_title, done: S.received_title, fallback: S.fallback_title }[step];
+  const title = { form: S.form_title, choose: S.fallback_title, done: app && !updateFailed ? fmt(S.check_app_title, { app: MESSENGER_NAMES[app] }) : S.received_title, fallback: S.fallback_title }[step];
 
   return (
     <div className="bk bf" data-state={closing ? "closing" : "open"} role="dialog" aria-modal="true" aria-labelledby="booking-title">
@@ -317,7 +317,8 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
                   ))}
                 </div>
               </fieldset>
-              <Chips label="Ժամ" value={time} onChange={setTime} options={TIMES.map(x => ({ id: x.id, text: x.label, hint: x.hint }))} />
+              <Chips label={S.time_label} value={time} onChange={setTime} options={TIMES.map(x => ({ id: x.id, text: x.label, hint: x.hint }))} />
+              <p className="bf-hint bf-time-hint">{S.time_hint}</p>
 
               <div className="bk-fields">
                 <label className="bk-field">
@@ -342,13 +343,12 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
               <div className="bf-submit">
                 <button type="submit" className="bf-primary" disabled={busy} aria-busy={busy}>{busy ? S.sending : S.submit}<ArrowUpRight aria-hidden="true" /></button>
                 <p className="bf-consent">{S.consent_line}</p>
-                <p className="bf-247">{line247()}</p>
-              </div>
+                </div>
             </form>
           )}
 
           {step === "choose" && (
-            <div className="bf-body">
+            <div className="bf-body bf-body-choose">
               <p className="bf-note">{S.fallback_text}</p>
               <div>
                 <button type="button" className="bf-callbtn" data-done={called || undefined} disabled={busy || called} onClick={() => choose("call")}>
@@ -405,17 +405,20 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
                   </button>
                 </div>
               </div>
-              <p className="bf-247">{line247()}</p>
             </div>
           )}
 
           {step === "done" && (
             <div className="bf-body">
               <p className="bf-reply">{replyLine(pref, app)}</p>
-              {updateFailed && <p className="bf-note">{S.update_failed}</p>}
-              <CallNow className="bf-secondary" label={fmt(S.or_call_now, { phone: BOOKING.phoneDisplay })} />
-              {BOOKING.messengers.length > 0 && <><p className="bk-label bf-or">{S.or_write_first}</p><ChatButtons /></>}
-              <p className="bf-247">{line247()}</p>
+              {updateFailed ? (
+                <>
+                  {/* The update did not reach the clinic: never a dead end. */}
+                  <p className="bf-note">{S.update_failed}</p>
+                  <CallNow className="bf-secondary" label={fmt(S.or_call_now, { phone: BOOKING.phoneDisplay })} />
+                  {BOOKING.messengers.length > 0 && <ChatButtons />}
+                </>
+              ) : app && <p className="bf-hint bf-hint-dark">{S.check_app_note}</p>}
               <button type="button" className="bf-primary" onClick={() => close()}>{S.done}</button>
             </div>
           )}
@@ -426,7 +429,6 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
               <CallNow className="bf-primary" label={fmt(S.or_call_now, { phone: BOOKING.phoneDisplay })} />
               <ChatButtons />
               <button type="button" className="bf-secondary" disabled={busy} onClick={() => { setStep("form"); }}><RotateCcw aria-hidden="true" />{S.retry}</button>
-              <p className="bf-247">{line247()}</p>
             </div>
           )}
         </div>

@@ -2585,3 +2585,11 @@ a.bf-msg { text-decoration: none; }
   .bf-callbtn-label, .bf-swap { @starting-style { transform: none; } }
   .bf-reveal-btn .bf-primary { transform: none !important; }
 }
+
+/* Round 3: the call button matches the other buttons' corners; step 2 sits lower on phones. */
+.bf-callbtn { border-radius: 14px; }
+.bf-time-hint { margin: -6px 0 4px; }
+@media (max-width: 767px) {
+  .bf-body-choose { padding-top: 10px; }
+  .bf-body-choose > .bf-note { margin-bottom: 18px; }
+}
