@@ -252,12 +252,16 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
   // three windows, else the day with the most. With no time left before the visit (booked late at
   // night for the next morning), the one window that runs into the visit is offered instead.
   const visitOffset = Math.max(0, days.findIndex(x => x.key === day));
+  // Set when every call time left before the visit falls on a single day.
+  let tightDay = false;
   const callWindows = (): CallWindow[] => {
+    tightDay = false;
     const VISIT = { morning: [540, 720], midday: [720, 900], evening: [900, undefined] } as Record<string, [number, number | undefined]>;
     const [visitStart, visitEnd] = VISIT[time] ?? [undefined, undefined];
     const all = callbackWindows(new Date(), BOOKING.hours, BOOKING.timezone, { untilOffset: visitOffset, untilMinutes: visitStart });
-    if (!all.length) return callbackWindows(new Date(), BOOKING.hours, BOOKING.timezone, { untilOffset: visitOffset, untilMinutes: visitEnd }).slice(0, 1);
+    if (!all.length) { tightDay = true; return callbackWindows(new Date(), BOOKING.hours, BOOKING.timezone, { untilOffset: visitOffset, untilMinutes: visitEnd }).slice(0, 1); }
     const byDay = [...new Set(all.map(w => w.offset))].map(o => all.filter(w => w.offset === o));
+    if (byDay.length === 1) tightDay = true;
     return (byDay.find(d => d.length >= 3) ?? byDay.reduce((a, b) => (b.length > a.length ? b : a))).slice(0, 3);
   };
   const windows = step === "callback" ? callWindows() : [];
@@ -509,7 +513,11 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
                     );
                   })}
                 </div>
-                {windows.length < 3 && <p className="bf-hint bf-hint-dark bf-slots-note">{windows.length === 2 ? S.callback_few : S.callback_one}</p>}
+                {/* Only when the call times are squeezed into one day: always with a single time; with more, only
+                    once the last one (closest to the visit) is picked. Two days or more: no note. */}
+                {tightDay && (windows.length <= 1 || slot === slotKey(windows[windows.length - 1]!)) && (
+                  <p className="bf-hint bf-hint-dark bf-slots-note">{windows.length <= 1 ? S.callback_one : S.callback_few}</p>
+                )}
               </fieldset>
               <button type="button" className="bf-primary" disabled={busy} aria-busy={busy} onClick={confirmCall}>
                 {busy ? S.sending : S.callback_confirm}<Check aria-hidden="true" />
