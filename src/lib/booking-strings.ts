@@ -68,6 +68,8 @@ export const S = {
   callback_title: "Ե՞րբ զանգահարենք Ձեզ", //              "When should we call you?"
   callback_note: "Կզանգենք մինչև Ձեր այցը՝ այն հաստատելու համար։ Ընտրեք Ձեզ հարմար ժամը։", // "We'll call before your visit to confirm it. Pick a time that suits you."
   callback_suggested: "Ձեզ հարմար ժամը զանգի համար", //   "A good time for you to take the call"
+  callback_one: "Ձեր այցին քիչ ժամանակ է մնացել, ուստի կա միայն այս ժամը։ Կփորձենք կապվել Ձեզ հետ հնարավորինս շուտ։", // "Little time is left before your visit, so there is only this time. We'll try to reach you as soon as we can."
+  callback_few: "Ձեր այցին քիչ ժամանակ է մնացել, ուստի հնարավոր է՝ չկարողանանք զանգել հենց ընտրած ժամին։ Կփորձենք կապվել հնարավորինս շուտ։", // "Little time is left before your visit, so we may not manage to call at exactly the chosen time. We'll try to reach you as soon as we can."
   callback_more: "Այլ ժամեր", //                          "Other times"
   callback_asap: "Հնարավորինս շուտ", //                   "As soon as possible"
   callback_confirm: "Հաստատել", //                        "Confirm"

@@ -144,7 +144,6 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
   const [msgError, setMsgError] = useState(false);
   const [called, setCalled] = useState(false);
   const [slot, setSlot] = useState("asap");
-  const [allSlots, setAllSlots] = useState(false);
   const [callback, setCallback] = useState<CallWindow | null>(null);
   const [pref, setPref] = useState<ContactPreference>("call");
   const [app, setApp] = useState<Messenger | null>(null);
@@ -249,11 +248,19 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
     if (preference === "call") { setCalled(true); setApp(null); } else setStep("done");
   };
 
-  // Call-back times before the visit (clinic clock): the three soonest are suggested, the rest on request.
+  // Call-back times before the visit (clinic clock), hours of one day only: the first day with all
+  // three windows, else the day with the most. With no time left before the visit (booked late at
+  // night for the next morning), the one window that runs into the visit is offered instead.
   const visitOffset = Math.max(0, days.findIndex(x => x.key === day));
-  const windows = step === "callback" ? callbackWindows(new Date(), BOOKING.hours, BOOKING.timezone, {
-    untilOffset: visitOffset, untilMinutes: ({ morning: 540, midday: 720, evening: 900 } as Record<string, number>)[time],
-  }) : [];
+  const callWindows = (): CallWindow[] => {
+    const VISIT = { morning: [540, 720], midday: [720, 900], evening: [900, undefined] } as Record<string, [number, number | undefined]>;
+    const [visitStart, visitEnd] = VISIT[time] ?? [undefined, undefined];
+    const all = callbackWindows(new Date(), BOOKING.hours, BOOKING.timezone, { untilOffset: visitOffset, untilMinutes: visitStart });
+    if (!all.length) return callbackWindows(new Date(), BOOKING.hours, BOOKING.timezone, { untilOffset: visitOffset, untilMinutes: visitEnd }).slice(0, 1);
+    const byDay = [...new Set(all.map(w => w.offset))].map(o => all.filter(w => w.offset === o));
+    return (byDay.find(d => d.length >= 3) ?? byDay.reduce((a, b) => (b.length > a.length ? b : a))).slice(0, 3);
+  };
+  const windows = step === "callback" ? callWindows() : [];
   const slotKey = (w: CallWindow) => `${w.offset}-${w.start}`;
   const dayWord = (offset: number) => {
     const d = days[offset];
@@ -261,10 +268,8 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
   };
   const openCallback = () => {
     if (busy) return;
-    const first = callbackWindows(new Date(), BOOKING.hours, BOOKING.timezone, {
-      untilOffset: visitOffset, untilMinutes: ({ morning: 540, midday: 720, evening: 900 } as Record<string, number>)[time],
-    })[0];
-    setSlot(first ? slotKey(first) : "asap"); setAllSlots(false); setApp(null); setMsgError(false); setStep("callback");
+    const first = callWindows()[0];
+    setSlot(first ? slotKey(first) : "asap"); setApp(null); setMsgError(false); setStep("callback");
   };
   const confirmCall = async () => {
     if (busy) return;
@@ -493,9 +498,9 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
               <Summary items={summary} />
               <fieldset className="bk-group">
                 <legend className="bk-label">{S.callback_suggested}</legend>
-                {/* Hours only: the soonest day with call-back time (the confirmation names the day). */}
+                {/* Hours only (the confirmation names the day). */}
                 <div className="bf-slots">
-                  {(windows.length ? windows.filter(w => w.offset === windows[0]!.offset).slice(0, 3) : [null]).map(w => {
+                  {(windows.length ? windows : [null]).map(w => {
                     const k = w ? slotKey(w) : "asap";
                     return (
                       <button key={k} type="button" className="bf-slot" aria-pressed={slot === k} onClick={() => setSlot(k)}>
@@ -504,6 +509,7 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
                     );
                   })}
                 </div>
+                {windows.length < 3 && <p className="bf-hint bf-hint-dark bf-slots-note">{windows.length === 2 ? S.callback_few : S.callback_one}</p>}
               </fieldset>
               <button type="button" className="bf-primary" disabled={busy} aria-busy={busy} onClick={confirmCall}>
                 {busy ? S.sending : S.callback_confirm}<Check aria-hidden="true" />
