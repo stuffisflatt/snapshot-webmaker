@@ -17,14 +17,14 @@ export const S = {
   form_title_serif: "այցը", //                          "a visit" (title, serif part)
   pick_service: "Ընտրել ծառայություն", //               "Choose a service"
   pick_service_hint: "Վստահ չե՞ք՝ ընտրեք խորհրդատվություն․ բժիշկը կօգնի որոշել։", // "Not sure? Pick a consultation: the doctor will help you decide."
-  name_label: "Անուն", //                               "Name"
+  name_label: "Անուն Ազգանուն", //                      "Name and surname"
   name_placeholder: "Ձեր անունը", //                    "Your name"
   phone_label: "Հեռախոս", //                            "Phone"
   submit: "Ուղարկել հայտը", //                          "Send my request"
   sending: "Ուղարկում ենք…", //                         "Sending…"
   consent_line: "Ուղարկելով՝ համաձայնում եք, որ կլինիկան կապվի Ձեզ հետ այս համարով։", // PLACEHOLDER "By sending, you agree the clinic may contact you on this number."
   error_name: "Գրեք Ձեր անունը", //                     "Please enter your name"
-  error_phone: "Գրեք հայկական համար՝ օրինակ 055 123456", // "Enter an Armenian number, e.g. 055 123456"
+  error_phone: "Գրեք համարը՝ օրինակ 55 123456", //      "Enter the number, e.g. 55 123456" (after the +374 prefix)
 
   // Step 2: how to reach you
   choose_caption: "Հայտը պահված է", //                  "Request saved"
@@ -72,6 +72,12 @@ export const S = {
   // FAQ
   faq_night_q: "Կարո՞ղ եմ գրել գիշերը", //              PLACEHOLDER "Can I write at night?"
 
+  back: "Հետ", //                                       "Back"
+  call_confirmed: "Գրանցումը հաստատված է", //             "Booking confirmed"
+  called_soon: "Շուտով կզանգահարենք Ձեզ։", //            "We'll call you soon."
+  called_later: "Հիմա աշխատանքային ժամ չէ․ կզանգահարենք {day}՝ ժամը {time}-ին։", // "It's outside working hours: we'll call you {day} at {time}."
+  msg_fast: "Viber-ով կամ WhatsApp-ով՝ ավտոմատ, արագ և 24/7", // "By Viber or WhatsApp: automatic, fast and 24/7"
+  book_now_247: "Գրանցվեք հիմա՝ գրեք մեզ, 24/7", //       "Book right now: write to us, 24/7"
   close: "Փակել", //                                    "Close"
 } as const;
 

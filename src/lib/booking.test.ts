@@ -108,9 +108,8 @@ describe("/api/lead checks", async () => {
   it("keeps known fields only and trims them", () => {
     expect(cleanLead({ ...base, name: "  Anun ", extra: "x" })).toEqual({ ...base, name: "Anun" });
   });
-  it("rejects bad phones, empty names, unknown events and the honeypot", () => {
+  it("rejects bad phones, unknown events and the honeypot", () => {
     expect(cleanLead({ ...base, phone: "055111222" })).toBeNull();
-    expect(cleanLead({ ...base, name: "" })).toBeNull();
     expect(cleanLead({ ...base, event: "other" })).toBeNull();
     expect(cleanLead({ ...base, website: "spam" })).toBeNull();
     expect(cleanLead({ ...base, messenger_phone: "123" })).toBeNull();

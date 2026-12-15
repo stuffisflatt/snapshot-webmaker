@@ -35,7 +35,7 @@ export function cleanLead(input: unknown): Lead | null {
   const ok =
     (lead.event === "lead_created" || lead.event === "lead_updated") &&
     typeof lead.lead_id === "string" && ID.test(lead.lead_id) &&
-    typeof lead.name === "string" && lead.name.length > 0 && lead.name.length <= 80 &&
+    (lead.name === undefined || (typeof lead.name === "string" && lead.name.length <= 80)) &&
     typeof lead.phone === "string" && PHONE.test(lead.phone) &&
     (!lead.messenger_phone || PHONE.test(String(lead.messenger_phone)));
   return ok ? lead : null;

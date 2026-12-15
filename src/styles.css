@@ -2557,3 +2557,31 @@ h3.service-trigger { margin: 0; }
   .bf-msg, .bf-msg-num { @starting-style { transform: none; } }
   .bf-reveal, .bf-reveal .bf-hint, .bf-morph > span { transition: opacity 200ms ease; transform: none !important; }
 }
+
+/* Step 2, round 2: the call button carries the hours and turns into "Booking confirmed". */
+.bf-callbtn { position: relative; display: grid; place-items: center; width: 100%; min-height: 56px; padding: 0 20px; border-radius: 999px;
+  border: 1px solid rgb(34 35 38 / .22); background: rgb(255 255 255 / .6); color: var(--hero-ink); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+  transition: background-color 220ms ease, color 220ms ease, border-color 220ms ease, transform 120ms ease-out; }
+.bf-callbtn:active:not(:disabled) { transform: scale(.97); }
+.bf-callbtn[data-done] { border-color: var(--hero-ink); background: var(--hero-ink); color: #fff; cursor: default; }
+.bf-callbtn:disabled:not([data-done]) { cursor: progress; }
+.bf-callbtn-label { display: inline-flex; align-items: center; gap: 8px; transition: opacity 200ms ease, transform 240ms cubic-bezier(.23, 1, .32, 1);
+  @starting-style { opacity: 0; transform: translateY(40%); } }
+.bf-callbtn-label svg { width: 18px; height: 18px; }
+.bf-callbtn-hours { position: absolute; right: 18px; bottom: 6px; font-size: 11px; font-weight: 500; color: rgb(34 35 38 / .55); font-variant-numeric: tabular-nums; }
+.bf-callbtn:focus-visible { outline: 2px solid var(--hero-ink); outline-offset: 2px; }
+.bf-hint.bf-hint-dark { color: var(--hero-ink); }
+.bf-hint.bf-hint-dark[data-error] { color: #b3261e; }
+.bf-reveal { margin-top: 0; }
+.bf-reveal[data-open="true"] .bf-hint { padding-top: 8px; }
+.bf-swap { margin: 8px 0 0; transition: opacity 200ms ease, transform 240ms cubic-bezier(.23, 1, .32, 1);
+  @starting-style { opacity: 0; transform: translateY(-4px); } }
+.bf-reveal-btn { margin-top: -12px; }
+.bf-reveal-btn > div { overflow: hidden; padding: 0 2px; margin: 0 -2px; }
+.bf-reveal-btn .bf-primary { margin-top: 12px; opacity: 0; transform: translateY(-6px); transition: opacity 200ms ease, transform 240ms cubic-bezier(.23, 1, .32, 1); }
+.bf-reveal-btn[data-open="true"] .bf-primary { opacity: 1; transform: none; }
+a.bf-msg { text-decoration: none; }
+@media (prefers-reduced-motion: reduce) {
+  .bf-callbtn-label, .bf-swap { @starting-style { transform: none; } }
+  .bf-reveal-btn .bf-primary { transform: none !important; }
+}

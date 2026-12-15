@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { ArrowUpRight, ChevronDown, Phone, RotateCcw, X } from "lucide-react";
+import { ArrowUpRight, Check, ChevronDown, ChevronLeft, Phone, RotateCcw } from "lucide-react";
 import { BOOKING, CONFIG, DOCTORS, FIRST_AVAILABLE, MESSENGER_NAMES, SERVICES } from "@/lib/clinic";
 import { useSheet } from "@/components/useSheet";
 import { BrandIcon } from "@/components/BrandIcon";
-import { DAYS_FULL, fmt, S } from "@/lib/booking-strings";
-import { replyTiming } from "@/lib/booking-time";
+import { DAYS_FULL, DAYS_SHORT, fmt, S } from "@/lib/booking-strings";
+import { localTime, replyTiming, WEEKDAYS as DAY_KEYS } from "@/lib/booking-time";
 import { newLeadId, normalizePhone, sendLead, track, visitSource, type ContactPreference, type Messenger } from "@/lib/lead";
 
 const BOOKING_RATING = CONFIG.rating.count;
@@ -85,6 +85,28 @@ function replyLine(pref: ContactPreference, app: Messenger | null, now = new Dat
   return fmt(message ? S.general_message : S.general_call, { app: appName, hours: BOOKING.hoursText });
 }
 
+/** Today's opening hours for the call button ("10:00–20:00"), or the next open day's ("Երկ 10:00–20:00"). */
+function hoursNext(now = new Date()) {
+  const { day } = localTime(now, BOOKING.timezone);
+  for (let i = 0; i < 7; i++) {
+    const d = (day + i) % 7;
+    const h = BOOKING.hours?.[DAY_KEYS[d]!];
+    if (h) return `${i ? DAYS_SHORT[d] + " " : ""}${h[0]}–${h[1]}`;
+  }
+  return "";
+}
+
+/** After "confirm by call": soon while open, otherwise the next opening (clinic time). */
+function calledLine(now = new Date()) {
+  const t = replyTiming(now, BOOKING.hours, BOOKING.timezone, BOOKING.responseMinutes);
+  if (t.kind === "soon") return S.called_soon;
+  if (t.kind === "later") {
+    const day = t.when === "today" ? S.day_today : t.when === "tomorrow" ? S.day_tomorrow : DAYS_FULL[t.weekday]!;
+    return fmt(S.called_later, { day, time: t.time });
+  }
+  return fmt(S.general_call, { hours: BOOKING.hoursText });
+}
+
 /**
  * Booking in one frosted sheet (no new tab):
  * 1. The appointment form: service, doctor, preferred day and time, name and phone. Its send
@@ -108,6 +130,7 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
   const [busy, setBusy] = useState(false);
   const [msgPhone, setMsgPhone] = useState("");
   const [msgError, setMsgError] = useState(false);
+  const [called, setCalled] = useState(false);
   const [pref, setPref] = useState<ContactPreference>("call");
   const [app, setApp] = useState<Messenger | null>(null);
   const [updateFailed, setUpdateFailed] = useState(false);
@@ -123,7 +146,7 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
     if (!open) return;
     setStep("form"); setName(""); setPhone(""); setErrors({}); setBusy(false);
     setService(preset.service ?? CONSULT); setDoctor(preset.doctor ?? FIRST_AVAILABLE); setPicking(false); setPickingService(false); setDay(""); setTime("morning");
-    setMsgPhone(""); setMsgError(false); setPref("call"); setApp(null); setUpdateFailed(false);
+    setMsgPhone(""); setMsgError(false); setCalled(false); setPref("call"); setApp(null); setUpdateFailed(false);
     lead.current = null; started.current = false; bot.current = false;
     reopen();
   }, [open, preset, reopen]);
@@ -142,7 +165,7 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
     event?.preventDefault();
     if (busy) return;
     const normalized = normalizePhone(phone);
-    const next = { name: !name.trim(), phone: !normalized };
+    const next = { name: false, phone: !normalized }; // the name is not checked
     setErrors(next);
     if (next.name || next.phone) {
       ref.current?.querySelector<HTMLInputElement>(next.name ? "#bf-name" : "#bf-phone")?.focus();
@@ -175,7 +198,7 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
     setBusy(true);
     const saved = await sendLead(BOOKING.webhookUrl, lead.current);
     setBusy(false);
-    if (saved) { track("lead_submitted"); setApp(null); setMsgError(false); setStep("choose"); track("step2_shown"); }
+    if (saved) { track("lead_submitted"); setApp(null); setMsgError(false); setCalled(false); setStep("choose"); track("step2_shown"); }
     else { setStep("fallback"); track("fallback_shown"); }
   };
 
@@ -203,7 +226,16 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
       setBusy(false);
       if (!saved) { setUpdateFailed(true); track("fallback_shown"); }
     }
-    setStep("done");
+    // Call: confirmed right here (the messengers stay for booking now); message: the confirmation step.
+    if (preference === "call") { setCalled(true); setApp(null); } else setStep("done");
+  };
+
+  // The top button steps back: to the form from step 2 or the fallback, to step 2 from the confirmation.
+  const back = () => {
+    if (busy) return;
+    if (step === "form") close();
+    else if (step === "done") { setStep("choose"); setApp(null); }
+    else { setStep("form"); setApp(null); setCalled(false); }
   };
 
   const title = { form: S.form_title, choose: S.fallback_title, done: S.received_title, fallback: S.fallback_title }[step];
@@ -222,10 +254,9 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
               {step === "form" ? <>{title} <span className="bk-serif">{S.form_title_serif}</span></> : title}
             </h2>
           </div>
-          <button type="button" className="bk-close" aria-label={S.close} onClick={() => close()}><X /></button>
+          <button type="button" className="bk-close" aria-label={step === "form" ? S.close : S.back} onClick={back}><ChevronLeft /></button>
         </header>
         {/* The clinic's number stays in view on every step. */}
-        <CallNow className="bf-phone" />
 
         <div key={step} className="bf-step" aria-live="polite">
           {step === "form" && (
@@ -319,44 +350,61 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
           {step === "choose" && (
             <div className="bf-body">
               <p className="bf-note">{S.fallback_text}</p>
-              <button type="button" className="bf-secondary" disabled={busy} onClick={() => choose("call")}>{S.confirm_call}</button>
-              {apps.length > 0 && (
-                <div className="bf-msgs">
-                  {apps.map(m => {
-                    if (app && app !== m.id) {
-                      // The first app not picked turns into the visitor's number; any others step aside.
-                      if (apps.find(x => x.id !== app)!.id !== m.id) return null;
-                      return (
-                        <label key="number" className="bk-field bf-msg-num">
-                          <span className="sr-only">{fmt(S.messenger_number, { app: MESSENGER_NAMES[app] })}</span>
-                          <span className="bf-tel">
-                            <span className="bf-tel-code" aria-hidden="true">+374</span>
-                            <input id="bf-msg-phone" type="tel" inputMode="tel" autoComplete="tel-national" value={msgPhone} aria-invalid={msgError || undefined}
-                              aria-describedby="bf-msg-hint" onChange={e => { setMsgPhone(e.target.value); setMsgError(false); }} />
-                          </span>
-                        </label>
-                      );
-                    }
-                    return (
-                      <button key={m.id} type="button" className="bf-msg" data-app={m.id} aria-pressed={app === m.id} disabled={busy} onClick={() => pick(m.id)}>
-                        <BrandIcon app={m.id} />{MESSENGER_NAMES[m.id]}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-              <div className="bf-reveal" data-open={!!app}>
-                <div>
-                  <p id="bf-msg-hint" className="bf-hint" data-error={msgError || undefined}>
-                    {app ? (msgError ? S.error_phone : fmt(S.check_number, { app: MESSENGER_NAMES[app] })) : "\u00a0"}
-                  </p>
+              <div>
+                <button type="button" className="bf-callbtn" data-done={called || undefined} disabled={busy || called} onClick={() => choose("call")}>
+                  <span className="bf-callbtn-label" key={called ? "done" : "call"}>{called ? <><Check aria-hidden="true" />{S.call_confirmed}</> : S.confirm_call}</span>
+                  {!called && hoursNext() && <small className="bf-callbtn-hours">{hoursNext()}</small>}
+                </button>
+                <div className="bf-reveal" data-open={called}>
+                  <div><p className="bf-hint bf-hint-dark" role="status">{called ? calledLine() : "\u00a0"}</p></div>
                 </div>
               </div>
-              <button type="button" className="bf-morph" data-send={!!app} disabled={busy} aria-busy={busy}
-                onClick={() => (app ? choose("message", app) : setStep("form"))}>
-                <span className="bf-morph-a" aria-hidden={!!app}>{S.edit_details}</span>
-                <span className="bf-morph-b" aria-hidden={!app}>{busy ? S.sending : S.send}<ArrowUpRight aria-hidden="true" /></span>
-              </button>
+              {apps.length > 0 && (
+                <div>
+                  <div className="bf-msgs">
+                    {apps.map(m => {
+                      if (called) {
+                        // Confirmed by call: the same buttons now open a chat with the clinic, to book right away.
+                        return (
+                          <a key={m.id + "-chat"} className="bf-msg" data-app={m.id} href={m.href} onClick={() => track(`direct_chat_click_${m.id}`)}>
+                            <BrandIcon app={m.id} />{MESSENGER_NAMES[m.id]}
+                          </a>
+                        );
+                      }
+                      if (app && app !== m.id) {
+                        // The first app not picked turns into the visitor's number; any others step aside.
+                        if (apps.find(x => x.id !== app)!.id !== m.id) return null;
+                        return (
+                          <label key="number" className="bk-field bf-msg-num">
+                            <span className="sr-only">{fmt(S.messenger_number, { app: MESSENGER_NAMES[app] })}</span>
+                            <span className="bf-tel">
+                              <span className="bf-tel-code" aria-hidden="true">+374</span>
+                              <input id="bf-msg-phone" type="tel" inputMode="tel" autoComplete="tel-national" value={msgPhone} aria-invalid={msgError || undefined}
+                                aria-describedby="bf-msg-hint" onChange={e => { setMsgPhone(e.target.value); setMsgError(false); }} />
+                            </span>
+                          </label>
+                        );
+                      }
+                      return (
+                        <button key={m.id} type="button" className="bf-msg" data-app={m.id} aria-pressed={app === m.id} disabled={busy} onClick={() => pick(m.id)}>
+                          <BrandIcon app={m.id} />{MESSENGER_NAMES[m.id]}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {(() => {
+                    const text = called ? S.book_now_247 : app ? (msgError ? S.error_phone : fmt(S.check_number, { app: MESSENGER_NAMES[app] })) : S.msg_fast;
+                    return <p id="bf-msg-hint" key={text} className="bf-hint bf-hint-dark bf-swap" data-error={msgError || undefined}>{text}</p>;
+                  })()}
+                </div>
+              )}
+              <div className="bf-reveal bf-reveal-btn" data-open={!!app && !called}>
+                <div>
+                  <button type="button" className="bf-primary" disabled={busy || !app} aria-busy={busy} tabIndex={app ? 0 : -1} onClick={() => app && choose("message", app)}>
+                    {busy ? S.sending : S.send}<ArrowUpRight aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
               <p className="bf-247">{line247()}</p>
             </div>
           )}
