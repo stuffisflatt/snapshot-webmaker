@@ -438,7 +438,7 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
               <div>
                 <p className="bk-label bf-option-label">{S.option_1}</p>
                 <button type="button" className="bf-callbtn" disabled={busy} onClick={openCallback}>
-                  <span className="bf-callbtn-icon" aria-hidden="true"><Phone /></span>
+                  <Phone className="bf-callbtn-icon" aria-hidden="true" />
                   <span className="bf-callbtn-label">{S.confirm_call}</span>
                   {hoursNext() && <small className="bf-callbtn-hours">{hoursNext()}</small>}
                 </button>
@@ -493,33 +493,17 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
               <Summary items={summary} />
               <fieldset className="bk-group">
                 <legend className="bk-label">{S.callback_suggested}</legend>
+                {/* Hours only: the soonest day with call-back time (the confirmation names the day). */}
                 <div className="bf-slots">
-                  {(windows.length ? windows.slice(0, 3) : [null]).map(w => {
+                  {(windows.length ? windows.filter(w => w.offset === windows[0]!.offset).slice(0, 3) : [null]).map(w => {
                     const k = w ? slotKey(w) : "asap";
                     return (
                       <button key={k} type="button" className="bf-slot" aria-pressed={slot === k} onClick={() => setSlot(k)}>
-                        <span className="bf-slot-day">{w ? dayWord(w.offset) : S.callback_asap}</span>
-                        {w && <span className="bf-slot-time">{w.start}–{w.end}</span>}
+                        {w ? <span className="bf-slot-time">{w.start}–{w.end}</span> : <span className="bf-slot-day">{S.callback_asap}</span>}
                       </button>
                     );
                   })}
                 </div>
-                {windows.length > 3 && (
-                  <>
-                    <button type="button" className="bk-chip bf-more" aria-expanded={allSlots} aria-controls="bf-more-slots" onClick={() => setAllSlots(v => !v)}>
-                      <span>{S.callback_more}</span><ChevronDown className="bk-chip-chevron" data-open={allSlots} aria-hidden="true" />
-                    </button>
-                    {allSlots && (
-                      <div id="bf-more-slots" className="bk-chips bk-doctor-list">
-                        {windows.slice(3).map(w => (
-                          <button key={slotKey(w)} type="button" className="bk-chip" aria-pressed={slot === slotKey(w)} onClick={() => setSlot(slotKey(w))}>
-                            <span>{dayWord(w.offset)}</span><small>{w.start}–{w.end}</small>
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </>
-                )}
               </fieldset>
               <button type="button" className="bf-primary" disabled={busy} aria-busy={busy} onClick={confirmCall}>
                 {busy ? S.sending : S.callback_confirm}<Check aria-hidden="true" />

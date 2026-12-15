@@ -2679,3 +2679,13 @@ a.bf-msg { text-decoration: none; }
 .bf-slot-time { font-variant-numeric: tabular-nums; opacity: .8; }
 .bf-slot:focus-visible { outline: 2px solid var(--hero-ink); outline-offset: 2px; }
 .bf-more { margin-top: 10px; align-items: center; }
+
+/* Booking round 10: the call button is black like Viber/WhatsApp, with a plain icon of the
+   same size; call-back times are hours only, three to a row. */
+.bf-callbtn { min-height: 56px; padding: 0 16px; gap: 10px; border-color: var(--bf-dark); background: var(--bf-dark); color: #fff; }
+.bf-callbtn-icon { width: 20px; height: 20px; border: 0; background: none; border-radius: 0; color: currentColor; flex: none; }
+.bf-callbtn-hours { color: rgb(255 255 255 / .6); }
+.bf-slots { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.bf-slot { justify-content: center; min-height: 48px; padding: 0 6px; font-size: 14px; }
+.bf-slot-time { opacity: 1; font-weight: 600; }
+.bf-slots .bf-slot:only-child { grid-column: 1 / -1; }
