@@ -37,7 +37,10 @@ export const S = {
   // Step 3: confirmation
   received_title: "Ձեր հայտը ստացվեց", //               "We got your request"
   check_app_title: "Ստուգեք Ձեր {app}-ը", //              "Check your {app}"
-  check_app_note: "Գրանցման հաստատումը կստանաք այնտեղ։", // "You'll get the booking confirmation there."
+  check_app_note: "Ձեր հայտն ընդունված է։ {app}-ում մեր մասնագետը կգրի Ձեզ {number} համարին՝ հաստատելու այցի օրն ու ժամը։ Եթե ուզում եք ինչ-որ բան փոխել, պարզապես պատասխանեք նրան։",
+  //  "Your request is accepted. In {app} our staff will write to you at {number} to confirm the day and time of the visit. To change anything, just reply."
+  error_day: "Ընտրեք օրը", //                              "Choose a day"
+  summary_label: "Ձեր ընտրությունը", //                    "Your choice"
   time_label: "Ընտրեք մոտավոր ժամ", //                    "Pick an approximate time"
   time_hint: "Ճշգրիտ ժամը կհաստատենք Ձեզ հետ գրանցումից հետո։", // "We'll confirm the exact time with you after you book."
   soon_call: "Կզանգահարենք Ձեզ {minutes} րոպեի ընթացքում։", //            "We'll call you within 15 minutes."

@@ -85,6 +85,15 @@ function replyLine(pref: ContactPreference, app: Messenger | null, now = new Dat
   return fmt(message ? S.general_message : S.general_call, { app: appName, hours: BOOKING.hoursText });
 }
 
+/** The visitor's choices in one small card: service, doctor, day, time. */
+function Summary({ items }: { items: string[] }) {
+  return (
+    <div className="bf-summary" aria-label={S.summary_label}>
+      {items.map(x => <span key={x}>{x}</span>)}
+    </div>
+  );
+}
+
 /** Today's opening hours for the call button ("10:00–20:00"), or the next open day's ("Երկ 10:00–20:00"). */
 function hoursNext(now = new Date()) {
   const { day } = localTime(now, BOOKING.timezone);
@@ -126,7 +135,8 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
   const [pickingService, setPickingService] = useState(false);
   const [day, setDay] = useState("");
   const [time, setTime] = useState("morning");
-  const [errors, setErrors] = useState<{ name?: boolean; phone?: boolean }>({});
+  const [errors, setErrors] = useState<{ name?: boolean; phone?: boolean; day?: boolean }>({});
+  const [msgNumber, setMsgNumber] = useState("");
   const [busy, setBusy] = useState(false);
   const [msgPhone, setMsgPhone] = useState("");
   const [msgError, setMsgError] = useState(false);
@@ -165,10 +175,12 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
     event?.preventDefault();
     if (busy) return;
     const normalized = normalizePhone(phone);
-    const next = { name: false, phone: !normalized }; // the name is not checked
+    const next = { name: false, day: !day, phone: !normalized }; // the name is not checked
     setErrors(next);
-    if (next.name || next.phone) {
-      ref.current?.querySelector<HTMLInputElement>(next.name ? "#bf-name" : "#bf-phone")?.focus();
+    if (next.day || next.phone) {
+      const target = ref.current?.querySelector<HTMLElement>(next.day ? ".bk-day" : "#bf-phone");
+      target?.focus();
+      target?.scrollIntoView({ block: "center", behavior: "smooth" });
       return;
     }
     // Honeypot: a hidden field only bots fill. They see the normal next step; nothing is sent.
@@ -216,7 +228,7 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
     const number = messenger ? normalizePhone(msgPhone) : null;
     if (messenger && !number) { setMsgError(true); ref.current?.querySelector<HTMLInputElement>("#bf-msg-phone")?.focus(); return; }
     track(preference === "call" ? "pref_call" : `pref_message_${messenger!}`);
-    setPref(preference); setApp(messenger);
+    setPref(preference); setApp(messenger); setMsgNumber(number ?? "");
     if (!bot.current && lead.current) {
       setBusy(true);
       const saved = await sendLead(BOOKING.webhookUrl, {
@@ -229,6 +241,13 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
     // Call: confirmed right here (the messengers stay for booking now); message: the confirmation step.
     if (preference === "call") { setCalled(true); setApp(null); } else setStep("done");
   };
+
+  // What the visitor picked, shown back to them so they don't have to go back and check.
+  const summary = (() => {
+    const d = days.find(x => x.key === day);
+    const tm = TIMES.find(v => v.id === time)!;
+    return [service, doctor !== FIRST_AVAILABLE ? doctor : "", d ? `${d.day}, ${d.date} ${d.month}` : "", `${tm.label} ${tm.hint}`].filter(Boolean);
+  })();
 
   // The top button steps back: to the form from step 2 or the fallback, to step 2 from the confirmation.
   const back = () => {
@@ -311,11 +330,12 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
                 <legend className="bk-label">Նախընտրելի օր</legend>
                 <div className="bk-days">
                   {days.map(d => (
-                    <button key={d.key} type="button" className="bk-day" aria-pressed={day === d.key} onClick={() => setDay(d.key)}>
+                    <button key={d.key} type="button" className="bk-day" aria-pressed={day === d.key} aria-describedby={errors.day ? "bf-day-error" : undefined} onClick={() => { setDay(d.key); setErrors(x => ({ ...x, day: false })); }}>
                       <small>{d.day}</small><strong>{d.date}</strong><small>{d.month}</small>
                     </button>
                   ))}
                 </div>
+                {errors.day && <span id="bf-day-error" className="bf-error" role="alert">{S.error_day}</span>}
               </fieldset>
               <Chips label={S.time_label} value={time} onChange={setTime} options={TIMES.map(x => ({ id: x.id, text: x.label, hint: x.hint }))} />
               <p className="bf-hint bf-time-hint">{S.time_hint}</p>
@@ -350,6 +370,7 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
           {step === "choose" && (
             <div className="bf-body bf-body-choose">
               <p className="bf-note">{S.fallback_text}</p>
+              <Summary items={summary} />
               <div>
                 <button type="button" className="bf-callbtn" data-done={called || undefined} disabled={busy || called} onClick={() => choose("call")}>
                   <span className="bf-callbtn-label" key={called ? "done" : "call"}>{called ? <><Check aria-hidden="true" />{S.call_confirmed}</> : S.confirm_call}</span>
@@ -363,14 +384,6 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
                 <div>
                   <div className="bf-msgs">
                     {apps.map(m => {
-                      if (called) {
-                        // Confirmed by call: the same buttons now open a chat with the clinic, to book right away.
-                        return (
-                          <a key={m.id + "-chat"} className="bf-msg" data-app={m.id} href={m.href} onClick={() => track(`direct_chat_click_${m.id}`)}>
-                            <BrandIcon app={m.id} />{MESSENGER_NAMES[m.id]}
-                          </a>
-                        );
-                      }
                       if (app && app !== m.id) {
                         // The first app not picked turns into the visitor's number; any others step aside.
                         if (apps.find(x => x.id !== app)!.id !== m.id) return null;
@@ -393,12 +406,12 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
                     })}
                   </div>
                   {(() => {
-                    const text = called ? S.book_now_247 : app ? (msgError ? S.error_phone : fmt(S.check_number, { app: MESSENGER_NAMES[app] })) : S.msg_fast;
+                    const text = app ? (msgError ? S.error_phone : fmt(S.check_number, { app: MESSENGER_NAMES[app] })) : S.msg_fast;
                     return <p id="bf-msg-hint" key={text} className="bf-hint bf-hint-dark bf-swap" data-error={msgError || undefined}>{text}</p>;
                   })()}
                 </div>
               )}
-              <div className="bf-reveal bf-reveal-btn" data-open={!!app && !called}>
+              <div className="bf-reveal bf-reveal-btn" data-open={!!app}>
                 <div>
                   <button type="button" className="bf-primary" disabled={busy || !app} aria-busy={busy} tabIndex={app ? 0 : -1} onClick={() => app && choose("message", app)}>
                     {busy ? S.sending : S.send}<ArrowUpRight aria-hidden="true" />
@@ -410,6 +423,7 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
 
           {step === "done" && (
             <div className="bf-body">
+              <Summary items={summary} />
               <p className="bf-reply">{replyLine(pref, app)}</p>
               {updateFailed ? (
                 <>
@@ -418,7 +432,7 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
                   <CallNow className="bf-secondary" label={fmt(S.or_call_now, { phone: BOOKING.phoneDisplay })} />
                   {BOOKING.messengers.length > 0 && <ChatButtons />}
                 </>
-              ) : app && <p className="bf-hint bf-hint-dark">{S.check_app_note}</p>}
+              ) : app && <p className="bf-reply bf-reply-sub">{fmt(S.check_app_note, { app: MESSENGER_NAMES[app], number: msgNumber.replace(/^\+374(\d{2})(\d+)$/, "+374 $1 $2") })}</p>}
               <button type="button" className="bf-primary" onClick={() => close()}>{S.done}</button>
             </div>
           )}
