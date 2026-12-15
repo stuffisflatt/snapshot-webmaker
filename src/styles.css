@@ -2517,3 +2517,43 @@ h3.service-trigger { margin: 0; }
 .bf-app[data-app="telegram"] svg { color: #229ed9; }
 .bf-primary:focus-visible, .bf-secondary:focus-visible, .bf-option:focus-visible, .bf-app:focus-visible, .bf-phone:focus-visible { outline: 2px solid var(--hero-ink); outline-offset: 2px; }
 .bf-hint { margin: 8px 0 0; font-size: 12.5px; line-height: 1.5; color: rgb(34 35 38 / .62); }
+
+/* Step 2: call by text; Viber / WhatsApp pick. The picked app fills black, the other one becomes
+   the visitor's number, a check line opens below, and the bottom button turns into Send. */
+.bf-msgs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.bf-msg { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 14px; border-radius: 14px;
+  border: 1px solid rgb(34 35 38 / .16); background: rgb(255 255 255 / .7); color: var(--hero-ink); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+  transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease, transform 120ms ease-out;
+  @starting-style { opacity: 0; transform: scale(.96); } }
+.bf-msg svg { width: 19px; height: 19px; }
+.bf-msg[aria-pressed="true"] { border-color: var(--hero-ink); background: var(--hero-ink); color: #fff; }
+.bf-msg:active { transform: scale(.97); }
+.bf-msg-num { display: block; min-width: 0; transition: opacity 220ms cubic-bezier(.23, 1, .32, 1), transform 220ms cubic-bezier(.23, 1, .32, 1);
+  @starting-style { opacity: 0; transform: scale(.96); } }
+.bf-msg-num input { width: 100%; min-height: 52px; height: 52px; padding-left: 58px; }
+.bf-msg-num input[aria-invalid="true"] { border-color: #b3261e; }
+.bf-reveal { display: grid; grid-template-rows: 0fr; margin-top: -10px; transition: grid-template-rows 240ms cubic-bezier(.23, 1, .32, 1); }
+.bf-reveal[data-open="true"] { grid-template-rows: 1fr; }
+.bf-reveal > div { overflow: hidden; }
+.bf-reveal .bf-hint { margin: 0; padding-top: 2px; opacity: 0; transform: translateY(-6px);
+  transition: opacity 200ms ease, transform 240ms cubic-bezier(.23, 1, .32, 1); }
+.bf-reveal[data-open="true"] .bf-hint { opacity: 1; transform: none; }
+.bf-hint[data-error] { color: #b3261e; }
+.bf-morph { position: relative; display: grid; place-items: center; width: 100%; min-height: 52px; padding: 0 20px; overflow: hidden; border-radius: 999px;
+  border: 1px solid transparent; background: transparent; color: rgb(34 35 38 / .7); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+  transition: background-color 220ms ease, color 220ms ease, border-color 220ms ease, transform 120ms ease-out; }
+.bf-morph > span { grid-area: 1 / 1; display: inline-flex; align-items: center; gap: 8px;
+  transition: opacity 200ms ease, transform 240ms cubic-bezier(.23, 1, .32, 1); }
+.bf-morph svg { width: 18px; height: 18px; }
+.bf-morph-b { opacity: 0; transform: translateY(70%); }
+.bf-morph[data-send="true"] { border-color: var(--hero-ink); background: var(--hero-ink); color: #fff; }
+.bf-morph[data-send="true"] .bf-morph-a { opacity: 0; transform: translateY(-70%); }
+.bf-morph[data-send="true"] .bf-morph-b { opacity: 1; transform: none; }
+.bf-morph:active { transform: scale(.97); }
+.bf-morph:disabled { cursor: progress; }
+.bf-morph:focus-visible, .bf-msg:focus-visible { outline: 2px solid var(--hero-ink); outline-offset: 2px; }
+.bf-app svg { color: currentColor !important; }
+@media (prefers-reduced-motion: reduce) {
+  .bf-msg, .bf-msg-num { @starting-style { transform: none; } }
+  .bf-reveal, .bf-reveal .bf-hint, .bf-morph > span { transition: opacity 200ms ease; transform: none !important; }
+}

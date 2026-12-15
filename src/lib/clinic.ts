@@ -127,7 +127,7 @@ export const BOOKING = {
   hoursText: hoursLine(b?.hours as WeekHours | undefined, DAYS_SHORT) || CONFIG.contact.hours,
   responseMinutes: b?.response_minutes ?? 15,
   afterHoursMode: b?.after_hours_text_mode ?? "general",
-  webhookUrl: (import.meta.env?.["VITE_LEAD_WEBHOOK_URL"] as string | undefined) || b?.webhook_url || "",
+  webhookUrl: (import.meta.env?.["VITE_LEAD_WEBHOOK_URL"] as string | undefined) || b?.webhook_url || "/api/lead",
   // Direct chat links; an empty number or username hides that messenger.
   messengers: ([
     ["viber", b ? b.viber_number : digits(CONFIG.contact.mobile), (n: string) => `viber://chat?number=%2B${digits(n)}`],

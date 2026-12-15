@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { ArrowUpRight, ChevronDown, MessageCircle, Phone, RotateCcw, X } from "lucide-react";
+import { ArrowUpRight, ChevronDown, Phone, RotateCcw, X } from "lucide-react";
 import { BOOKING, CONFIG, DOCTORS, FIRST_AVAILABLE, MESSENGER_NAMES, SERVICES } from "@/lib/clinic";
 import { useSheet } from "@/components/useSheet";
+import { BrandIcon } from "@/components/BrandIcon";
 import { DAYS_FULL, fmt, S } from "@/lib/booking-strings";
 import { replyTiming } from "@/lib/booking-time";
 import { newLeadId, normalizePhone, sendLead, track, visitSource, type ContactPreference, type Messenger } from "@/lib/lead";
@@ -64,7 +65,7 @@ export function ChatButtons({ className = "" }: { className?: string }) {
     <div className={`bf-apps ${className}`}>
       {BOOKING.messengers.map(m => (
         <a key={m.id} className="bf-app" data-app={m.id} href={m.href} onClick={() => track(`direct_chat_click_${m.id}`)}>
-          <MessageCircle aria-hidden="true" />{MESSENGER_NAMES[m.id]}
+          <BrandIcon app={m.id} />{MESSENGER_NAMES[m.id]}
         </a>
       ))}
     </div>
@@ -105,7 +106,8 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
   const [time, setTime] = useState("morning");
   const [errors, setErrors] = useState<{ name?: boolean; phone?: boolean }>({});
   const [busy, setBusy] = useState(false);
-  const [writing, setWriting] = useState(false);
+  const [msgPhone, setMsgPhone] = useState("");
+  const [msgError, setMsgError] = useState(false);
   const [pref, setPref] = useState<ContactPreference>("call");
   const [app, setApp] = useState<Messenger | null>(null);
   const [updateFailed, setUpdateFailed] = useState(false);
@@ -121,7 +123,7 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
     if (!open) return;
     setStep("form"); setName(""); setPhone(""); setErrors({}); setBusy(false);
     setService(preset.service ?? CONSULT); setDoctor(preset.doctor ?? FIRST_AVAILABLE); setPicking(false); setPickingService(false); setDay(""); setTime("morning");
-    setWriting(false); setPref("call"); setApp(null); setUpdateFailed(false);
+    setMsgPhone(""); setMsgError(false); setPref("call"); setApp(null); setUpdateFailed(false);
     lead.current = null; started.current = false; bot.current = false;
     reopen();
   }, [open, preset, reopen]);
@@ -130,6 +132,8 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
   useEffect(() => { if (open && step !== "form") heading.current?.focus(); }, [open, step]);
 
   if (!open) return null;
+  // Messengers that work by phone number: the visitor can be written to there.
+  const apps = BOOKING.messengers.filter(m => m.id !== "telegram");
   const doctors = [FIRST_AVAILABLE, ...DOCTORS.map(d => d.name), ...(preset.doctor && !DOCTORS.some(d => d.name === preset.doctor) ? [preset.doctor] : [])];
 
   const begin = () => { if (!started.current) { started.current = true; track("form_started"); } };
@@ -148,10 +152,11 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
     const trap = ref.current?.querySelector<HTMLInputElement>("#bf-website")?.value;
     if (trap) { bot.current = true; setStep("choose"); return; }
 
-    lead.current ??= {
-      event: "lead_created",
-      lead_id: newLeadId(),
-      created_at: new Date().toISOString(),
+    const again = lead.current;
+    lead.current = {
+      event: again ? "lead_updated" : "lead_created",
+      lead_id: (again?.["lead_id"] as string | undefined) ?? newLeadId(),
+      created_at: (again?.["created_at"] as string | undefined) ?? new Date().toISOString(),
       clinic_id: BOOKING.clinicId,
       clinic_name: BOOKING.clinicName,
       clinic_phone: BOOKING.phoneDisplay,
@@ -170,18 +175,30 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
     setBusy(true);
     const saved = await sendLead(BOOKING.webhookUrl, lead.current);
     setBusy(false);
-    if (saved) { track("lead_submitted"); setStep("choose"); track("step2_shown"); }
+    if (saved) { track("lead_submitted"); setApp(null); setMsgError(false); setStep("choose"); track("step2_shown"); }
     else { setStep("fallback"); track("fallback_shown"); }
+  };
+
+  // Tapping a messenger selects it (tap again to undo) and offers the visitor's number to check.
+  const pick = (m: Messenger) => {
+    if (busy) return;
+    setMsgError(false);
+    if (app === m) { setApp(null); return; }
+    if (!msgPhone) setMsgPhone(String(lead.current?.["phone"] ?? "").replace(/^\+374(\d{2})(\d+)$/, "$1 $2"));
+    setApp(m);
   };
 
   const choose = async (preference: ContactPreference, messenger: Messenger | null = null) => {
     if (busy) return;
+    const number = messenger ? normalizePhone(msgPhone) : null;
+    if (messenger && !number) { setMsgError(true); ref.current?.querySelector<HTMLInputElement>("#bf-msg-phone")?.focus(); return; }
     track(preference === "call" ? "pref_call" : `pref_message_${messenger!}`);
     setPref(preference); setApp(messenger);
     if (!bot.current && lead.current) {
       setBusy(true);
       const saved = await sendLead(BOOKING.webhookUrl, {
-        ...lead.current, event: "lead_updated", contact_preference: preference, messenger: messenger ?? "", updated_at: new Date().toISOString(),
+        ...lead.current, event: "lead_updated", contact_preference: preference, messenger: messenger ?? "",
+        messenger_phone: number ?? "", updated_at: new Date().toISOString(),
       });
       setBusy(false);
       if (!saved) { setUpdateFailed(true); track("fallback_shown"); }
@@ -189,7 +206,7 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
     setStep("done");
   };
 
-  const title = { form: S.form_title, choose: S.choose_title, done: S.received_title, fallback: S.fallback_title }[step];
+  const title = { form: S.form_title, choose: S.fallback_title, done: S.received_title, fallback: S.fallback_title }[step];
 
   return (
     <div className="bk bf" data-state={closing ? "closing" : "open"} role="dialog" aria-modal="true" aria-labelledby="booking-title">
@@ -301,29 +318,45 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
 
           {step === "choose" && (
             <div className="bf-body">
-              <div className="bf-choice">
-                <button type="button" className="bf-option" aria-pressed={!writing} disabled={busy} onClick={() => choose("call")}>
-                  <Phone aria-hidden="true" /><span>{S.btn_call}</span>
-                </button>
-                {BOOKING.messengers.length > 0 && (
-                  <button type="button" className="bf-option" aria-pressed={writing} aria-expanded={writing} aria-controls="bf-app-list" disabled={busy} onClick={() => setWriting(w => !w)}>
-                    <MessageCircle aria-hidden="true" /><span>{S.btn_write}</span>
-                  </button>
-                )}
-              </div>
-              {writing && (
-                <fieldset id="bf-app-list" className="bk-group">
-                  <legend className="bk-label">{S.choose_app}</legend>
-                  <div className="bf-apps">
-                    {BOOKING.messengers.map(m => (
-                      <button key={m.id} type="button" className="bf-app" data-app={m.id} disabled={busy} onClick={() => choose("message", m.id)}>
-                        <MessageCircle aria-hidden="true" />{MESSENGER_NAMES[m.id]}
+              <p className="bf-note">{S.fallback_text}</p>
+              <button type="button" className="bf-secondary" disabled={busy} onClick={() => choose("call")}>{S.confirm_call}</button>
+              {apps.length > 0 && (
+                <div className="bf-msgs">
+                  {apps.map(m => {
+                    if (app && app !== m.id) {
+                      // The first app not picked turns into the visitor's number; any others step aside.
+                      if (apps.find(x => x.id !== app)!.id !== m.id) return null;
+                      return (
+                        <label key="number" className="bk-field bf-msg-num">
+                          <span className="sr-only">{fmt(S.messenger_number, { app: MESSENGER_NAMES[app] })}</span>
+                          <span className="bf-tel">
+                            <span className="bf-tel-code" aria-hidden="true">+374</span>
+                            <input id="bf-msg-phone" type="tel" inputMode="tel" autoComplete="tel-national" value={msgPhone} aria-invalid={msgError || undefined}
+                              aria-describedby="bf-msg-hint" onChange={e => { setMsgPhone(e.target.value); setMsgError(false); }} />
+                          </span>
+                        </label>
+                      );
+                    }
+                    return (
+                      <button key={m.id} type="button" className="bf-msg" data-app={m.id} aria-pressed={app === m.id} disabled={busy} onClick={() => pick(m.id)}>
+                        <BrandIcon app={m.id} />{MESSENGER_NAMES[m.id]}
                       </button>
-                    ))}
-                  </div>
-                </fieldset>
+                    );
+                  })}
+                </div>
               )}
-              {busy && <p className="bf-note" role="status">{S.saving}</p>}
+              <div className="bf-reveal" data-open={!!app}>
+                <div>
+                  <p id="bf-msg-hint" className="bf-hint" data-error={msgError || undefined}>
+                    {app ? (msgError ? S.error_phone : fmt(S.check_number, { app: MESSENGER_NAMES[app] })) : "\u00a0"}
+                  </p>
+                </div>
+              </div>
+              <button type="button" className="bf-morph" data-send={!!app} disabled={busy} aria-busy={busy}
+                onClick={() => (app ? choose("message", app) : setStep("form"))}>
+                <span className="bf-morph-a" aria-hidden={!!app}>{S.edit_details}</span>
+                <span className="bf-morph-b" aria-hidden={!app}>{busy ? S.sending : S.send}<ArrowUpRight aria-hidden="true" /></span>
+              </button>
               <p className="bf-247">{line247()}</p>
             </div>
           )}

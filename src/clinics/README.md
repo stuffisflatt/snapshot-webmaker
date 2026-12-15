@@ -57,17 +57,28 @@ a native speaker).
 | `response_minutes` | "We'll call you within N minutes" while open (and still open N minutes from now) |
 | `after_hours_text_mode` | `next_opening`: "tomorrow at 10:00"; `general`: "during working hours: …" |
 | `viber_number`, `whatsapp_number`, `telegram_username` | Direct chat buttons; leave one empty to hide it |
-| `webhook_url` | Where requests are POSTed. `VITE_LEAD_WEBHOOK_URL` (environment) overrides it |
+| `webhook_url` | Where the form posts. Empty means the site's own `/api/lead` (recommended). `VITE_LEAD_WEBHOOK_URL` overrides it |
 
-### What the webhook receives
+### Where requests go
 
-JSON POSTs (the webhook must allow cross-origin requests). Step 1 sends `event: "lead_created"`
+The form posts to the site's own server at `/api/lead`, which checks each request and passes it to
+whatever is set in the server's environment (Vercel → Settings → Environment Variables):
+
+- `LEAD_FORWARD_URL`: the request as JSON to a sheet, CRM or automation (Make, Zapier, n8n…)
+- `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID`: a short message to the clinic's Telegram chat
+
+With neither set, local development saves to `.leads/leads.jsonl` (not committed) and the live
+site writes each request to its server log.
+
+### What the server receives
+
+JSON POSTs. Step 1 sends `event: "lead_created"`
 before step 2 appears; step 2 sends `event: "lead_updated"` with the same `lead_id`. Closing the
 form at step 2 sends nothing more, so the request stays "call".
 
 `lead_id`, `created_at`, `clinic_id`, `clinic_name`, `clinic_phone`, `name`, `phone` (+374…),
 `service`, `doctor`, `preferred_day`, `preferred_time`, `contact_preference`
-(`call` | `message`), `messenger` (`viber` | `whatsapp` | `telegram` | empty), `consent`,
+(`call` | `message`), `messenger` (`viber` | `whatsapp` | `telegram` | empty), `messenger_phone` (the number the visitor confirmed), `consent`,
 `source_page`, `utm_source`, `utm_medium`, `utm_campaign`, `status` (`new`), and on updates
 `updated_at`.
 

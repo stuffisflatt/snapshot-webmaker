@@ -100,3 +100,24 @@ describe("sendLead", () => {
     expect(await sendLead("", {})).toBe(false);
   });
 });
+
+describe("/api/lead checks", async () => {
+  const { cleanLead, leadMessage } = await import("@/routes/api.lead");
+  const base = { event: "lead_created", lead_id: "4dba1126-6f41-4d3c-9224-b4ce235cb183", name: "Anun", phone: "+37455111222" };
+
+  it("keeps known fields only and trims them", () => {
+    expect(cleanLead({ ...base, name: "  Anun ", extra: "x" })).toEqual({ ...base, name: "Anun" });
+  });
+  it("rejects bad phones, empty names, unknown events and the honeypot", () => {
+    expect(cleanLead({ ...base, phone: "055111222" })).toBeNull();
+    expect(cleanLead({ ...base, name: "" })).toBeNull();
+    expect(cleanLead({ ...base, event: "other" })).toBeNull();
+    expect(cleanLead({ ...base, website: "spam" })).toBeNull();
+    expect(cleanLead({ ...base, messenger_phone: "123" })).toBeNull();
+  });
+  it("writes the clinic alert with the messenger number", () => {
+    const text = leadMessage({ ...base, event: "lead_updated", contact_preference: "message", messenger: "viber", messenger_phone: "+37498765432" });
+    expect(text).toContain("Հայտի թարմացում");
+    expect(text).toContain("Viber-ով՝ +37498765432");
+  });
+});

@@ -53,6 +53,11 @@ export const S = {
   fallback_title: "Հաստատեք գրանցումը", //              "Confirm your booking" (the request could not be sent)
   fallback_text: "Ընտրեք Ձեզ հարմար տարբերակը՝ գրանցումը հաստատելու համար, և մենք կկապվենք Ձեզ հետ։", // "Pick the way that suits you to confirm the booking, and we'll get in touch."
   retry: "Փորձել կրկին", //                             "Try again"
+  confirm_call: "Զանգով հաստատում", //                   "Confirm by phone call"
+  edit_details: "Փոխել տվյալները", //                    "Change my details"
+  send: "Ուղարկել", //                                   "Send"
+  check_number: "Համոզվեք, որ սա Ձեր {app}-ի համարն է", // "Make sure this is your number on {app}"
+  messenger_number: "{app}-ի համարը", //                  "Your {app} number" (label for screen readers)
 
   // Everywhere the 24/7 line appears (six places)
   line_247: "Գրեք մեզ ցանկացած ժամի՝ 24/7։ Զանգում ենք աշխատանքային ժամերին՝ {hours}", // "Write to us any time, 24/7. We call during working hours: {hours}."
