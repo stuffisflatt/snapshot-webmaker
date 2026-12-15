@@ -455,7 +455,6 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
               {apps.length > 0 && (
                 <div>
                   <p className="bk-label bf-option-label">{S.option_2}</p>
-                  <p className="bf-hint bf-hint-dark bf-perks">{S.msg_perks.split("այցից առաջ հիշեցումները").flatMap((part, i) => i ? [<strong key={i}>այցից առաջ հիշեցումները</strong>, part] : [part])}</p>
                   <div className="bf-msgs">
                     {apps.map(m => {
                       if (app && app !== m.id) {
@@ -484,6 +483,7 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
                     const text = msgError ? S.error_phone : fmt(S.check_number, { app: MESSENGER_NAMES[app] });
                     return <p id="bf-msg-hint" key={text} className={`bf-hint bf-hint-dark bf-swap${app ? " bf-hint-pill" : ""}`} data-error={msgError || undefined}>{text}</p>;
                   })()}
+                  <p className="bf-hint bf-hint-dark bf-perks">{S.msg_perks.split("այցից առաջ հիշեցումները").flatMap((part, i) => i ? [<strong key={i}>այցից առաջ հիշեցումները</strong>, part] : [part])}</p>
                 </div>
               )}
               <div className="bf-reveal bf-reveal-btn" data-open={!!app}>
