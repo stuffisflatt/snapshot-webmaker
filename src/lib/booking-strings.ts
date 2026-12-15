@@ -61,6 +61,7 @@ export const S = {
   fallback_text: "Ընտրեք Ձեզ հարմար տարբերակը՝ գրանցումը հաստատելու համար, և մենք կկապվենք Ձեզ հետ։", // "Pick the way that suits you to confirm the booking, and we'll get in touch."
   retry: "Փորձել կրկին", //                             "Try again"
   confirm_call: "Զանգով հաստատում", //                   "Confirm by phone call"
+  confirm_app: "{app} հաստատում", //                      "Confirm by {app}"
   edit_details: "Փոխել տվյալները", //                    "Change my details"
   send: "Ուղարկել", //                                   "Send"
   check_number: "Համոզվեք, որ սա Ձեր {app}-ի համարն է", // "Make sure this is your number on {app}"

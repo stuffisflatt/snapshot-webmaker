@@ -109,7 +109,10 @@ function Index() {
         {/* Contact */}
         <section id="contact" className="contact-section relative scroll-mt-16 overflow-hidden">
           <div className="contact-content relative mx-auto max-w-6xl px-5 py-20" data-reveal>
-            <p className="contact-open rise" style={riseStyle(0)}>Գրանցում {CLINIC.hours} · <span aria-hidden="true">★</span> {CONFIG.rating.value} · {CLINIC.ratingCount} կարծիք</p>
+            <p className="contact-open rise" style={riseStyle(0)}>
+              <span className="co-pill">Գրանցում {CLINIC.hours}</span>
+              <span className="co-pill"><span className="co-star" aria-hidden="true">★</span>{CONFIG.rating.value} · {CLINIC.ratingCount} կարծիք</span>
+            </p>
             <WordReveal className="clinic-section-title max-w-xl" text="Պատրա՞ստ եք առաջին քայլին" />
             <p className="rise mt-4 max-w-md text-lg opacity-90" style={riseStyle(3)}>Ընտրեք հարմար ժամը․ կլինիկան կկապվի ձեզ հետ՝ այցը հաստատելու համար։</p>
             <p className="contact-247 rise mt-3 max-w-md text-sm opacity-80" style={riseStyle(3)}>{line247()}</p>

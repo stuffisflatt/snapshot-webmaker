@@ -400,7 +400,7 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
                       }
                       return (
                         <button key={m.id} type="button" className="bf-msg" data-app={m.id} aria-pressed={app === m.id} disabled={busy} onClick={() => pick(m.id)}>
-                          <BrandIcon app={m.id} />{MESSENGER_NAMES[m.id]}
+                          <BrandIcon app={m.id} />{fmt(S.confirm_app, { app: MESSENGER_NAMES[m.id] })}
                         </button>
                       );
                     })}
