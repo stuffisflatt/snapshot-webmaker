@@ -2626,3 +2626,9 @@ a.bf-msg { text-decoration: none; }
 .bf-msg { white-space: normal; text-align: left; line-height: 1.15; min-height: 56px; gap: 8px; font-size: 14px; }
 .bf-msg svg { flex: none; width: 20px; height: 20px; }
 .bf .bf-msg-num input { height: 56px; min-height: 56px; }
+
+/* Booking round 6: name and surname side by side; time note under its label; app buttons back to one line. */
+.bf-name-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.bf-chips-note { margin: -2px 0 10px; }
+.bf-perks { margin: 0 0 10px; }
+.bf-msg { white-space: nowrap; font-size: 15px; }

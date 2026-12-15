@@ -27,14 +27,15 @@ function nextDays() {
     const d = new Date();
     d.setDate(d.getDate() + i);
     const key = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
-    return { key, day: i === 0 ? "Այսօր" : i === 1 ? "Վաղը" : WEEKDAYS[d.getDay()]!, date: d.getDate(), month: MONTHS[d.getMonth()]! };
+    return { key, weekday: WEEKDAYS[d.getDay()]!, day: i === 0 ? "Այսօր" : i === 1 ? "Վաղը" : WEEKDAYS[d.getDay()]!, date: d.getDate(), month: MONTHS[d.getMonth()]! };
   });
 }
 
-function Chips<T extends string>({ label, options, value, onChange }: { label: string; options: { id: T; text: string; hint?: string | undefined }[]; value: T; onChange: (v: T) => void }) {
+function Chips<T extends string>({ label, note, options, value, onChange }: { label: string; note?: string; options: { id: T; text: string; hint?: string | undefined }[]; value: T; onChange: (v: T) => void }) {
   return (
     <fieldset className="bk-group">
       <legend className="bk-label">{label}</legend>
+      {note && <p className="bf-hint bf-hint-dark bf-chips-note">{note}</p>}
       <div className="bk-chips">
         {options.map(o => (
           <button key={o.id} type="button" className="bk-chip" aria-pressed={value === o.id} onClick={() => onChange(o.id)}>
@@ -128,6 +129,7 @@ function calledLine(now = new Date()) {
 export function BookingSheet({ open, preset, onClose }: { open: boolean; preset: BookingPreset; onClose: () => void }) {
   const [step, setStep] = useState<Step>("form");
   const [name, setName] = useState("");
+  const [surname, setSurname] = useState("");
   const [phone, setPhone] = useState("");
   const [service, setService] = useState(CONSULT);
   const [doctor, setDoctor] = useState(FIRST_AVAILABLE);
@@ -154,7 +156,7 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
   // Every opening starts a fresh request (a service card or doctor may preset the choices).
   useEffect(() => {
     if (!open) return;
-    setStep("form"); setName(""); setPhone(""); setErrors({}); setBusy(false);
+    setStep("form"); setName(""); setSurname(""); setPhone(""); setErrors({}); setBusy(false);
     setService(preset.service ?? CONSULT); setDoctor(preset.doctor ?? FIRST_AVAILABLE); setPicking(false); setPickingService(false); setDay(""); setTime("morning");
     setMsgPhone(""); setMsgError(false); setCalled(false); setPref("call"); setApp(null); setUpdateFailed(false);
     lead.current = null; started.current = false; bot.current = false;
@@ -195,7 +197,7 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
       clinic_id: BOOKING.clinicId,
       clinic_name: BOOKING.clinicName,
       clinic_phone: BOOKING.phoneDisplay,
-      name: name.trim(),
+      name: `${name.trim()} ${surname.trim()}`.trim(),
       phone: normalized,
       service,
       doctor,
@@ -246,7 +248,7 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
   const summary = (() => {
     const d = days.find(x => x.key === day);
     const tm = TIMES.find(v => v.id === time)!;
-    return [service, doctor !== FIRST_AVAILABLE ? doctor : "", d ? `${d.day}, ${d.date} ${d.month}` : "", `${tm.label} ${tm.hint}`].filter(Boolean);
+    return [service !== CONSULT ? service : "", doctor !== FIRST_AVAILABLE ? doctor : "", d ? `${d.weekday}, ${d.date} ${d.month}` : "", `${tm.label} ${tm.hint}`].filter(Boolean);
   })();
 
   // The top button steps back: to the form from step 2 or the fallback, to step 2 from the confirmation.
@@ -337,16 +339,19 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
                 </div>
                 {errors.day && <span id="bf-day-error" className="bf-error" role="alert">{S.error_day}</span>}
               </fieldset>
-              <Chips label={S.time_label} value={time} onChange={setTime} options={TIMES.map(x => ({ id: x.id, text: x.label, hint: x.hint }))} />
-              <p className="bf-hint bf-time-hint">{S.time_hint}</p>
+              <Chips label={S.time_label} note={S.time_hint} value={time} onChange={setTime} options={TIMES.map(x => ({ id: x.id, text: x.label, hint: x.hint }))} />
 
               <div className="bk-fields">
-                <label className="bk-field">
-                  <span className="bk-label">{S.name_label}</span>
-                  <input id="bf-name" autoComplete="name" placeholder={S.name_placeholder} value={name} aria-invalid={errors.name || undefined}
-                    aria-describedby={errors.name ? "bf-name-error" : undefined} onChange={e => { setName(e.target.value); setErrors(x => ({ ...x, name: false })); }} />
-                  {errors.name && <span id="bf-name-error" className="bf-error">{S.error_name}</span>}
-                </label>
+                <div className="bf-name-row">
+                  <label className="bk-field">
+                    <span className="bk-label">{S.name_label}</span>
+                    <input id="bf-name" autoComplete="given-name" placeholder={S.name_placeholder} value={name} onChange={e => setName(e.target.value)} />
+                  </label>
+                  <label className="bk-field">
+                    <span className="bk-label">{S.surname_label}</span>
+                    <input id="bf-surname" autoComplete="family-name" placeholder={S.surname_placeholder} value={surname} onChange={e => setSurname(e.target.value)} />
+                  </label>
+                </div>
                 <label className="bk-field">
                   <span className="bk-label">{S.phone_label}</span>
                   <span className="bf-tel">
@@ -369,7 +374,7 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
 
           {step === "choose" && (
             <div className="bf-body bf-body-choose">
-              <p className="bf-note">{S.fallback_text}</p>
+              <p className="bf-note">{name.trim() ? fmt(S.choose_named, { name: name.trim() }) : S.fallback_text}</p>
               <Summary items={summary} />
               <div>
                 <button type="button" className="bf-callbtn" data-done={called || undefined} disabled={busy || called} onClick={() => choose("call")}>
@@ -382,6 +387,7 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
               </div>
               {apps.length > 0 && (
                 <div>
+                  <p className="bf-hint bf-hint-dark bf-perks">{S.msg_perks}</p>
                   <div className="bf-msgs">
                     {apps.map(m => {
                       if (app && app !== m.id) {
@@ -400,7 +406,7 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
                       }
                       return (
                         <button key={m.id} type="button" className="bf-msg" data-app={m.id} aria-pressed={app === m.id} disabled={busy} onClick={() => pick(m.id)}>
-                          <BrandIcon app={m.id} />{fmt(S.confirm_app, { app: MESSENGER_NAMES[m.id] })}
+                          <BrandIcon app={m.id} />{MESSENGER_NAMES[m.id]}
                         </button>
                       );
                     })}

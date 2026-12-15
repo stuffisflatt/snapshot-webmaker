@@ -17,8 +17,10 @@ export const S = {
   form_title_serif: "այցը", //                          "a visit" (title, serif part)
   pick_service: "Ընտրել ծառայություն", //               "Choose a service"
   pick_service_hint: "Վստահ չե՞ք՝ ընտրեք խորհրդատվություն․ բժիշկը կօգնի որոշել։", // "Not sure? Pick a consultation: the doctor will help you decide."
-  name_label: "Անուն Ազգանուն", //                      "Name and surname"
-  name_placeholder: "Ձեր անունը", //                    "Your name"
+  name_label: "Անուն", //                               "Name"
+  name_placeholder: "Անուն", //                         "Name"
+  surname_label: "Ազգանուն", //                         "Surname"
+  surname_placeholder: "Ազգանուն", //                   "Surname"
   phone_label: "Հեռախոս", //                            "Phone"
   submit: "Ուղարկել հայտը", //                          "Send my request"
   sending: "Ուղարկում ենք…", //                         "Sending…"
@@ -58,6 +60,8 @@ export const S = {
 
   // Fallback: the request could not be sent
   fallback_title: "Հաստատեք գրանցումը", //              "Confirm your booking" (the request could not be sent)
+  choose_named: "{name}, ընտրեք Ձեզ հարմար տարբերակը՝ գրանցումը հաստատելու համար, և մենք կկապվենք Ձեզ հետ։", // "{name}, pick the way that suits you…"
+  msg_perks: "Կամ ստացեք գրանցման հաստատումն ու այցից առաջ հիշեցումները մեսենջերով՝", // "Or get the booking confirmation and reminders before the visit by messenger:"
   fallback_text: "Ընտրեք Ձեզ հարմար տարբերակը՝ գրանցումը հաստատելու համար, և մենք կկապվենք Ձեզ հետ։", // "Pick the way that suits you to confirm the booking, and we'll get in touch."
   retry: "Փորձել կրկին", //                             "Try again"
   confirm_call: "Զանգով հաստատում", //                   "Confirm by phone call"
