@@ -2649,7 +2649,7 @@ a.bf-msg { text-decoration: none; }
 
 /* Booking round 8: one dark grey for every filled control (picked chips, the contact panel,
    the step-2 tags, Viber/WhatsApp); white labels on the panel; red tag for a missing day. */
-.bf { --bf-dark: #2c2c2e; }
+.bf { --bf-dark: var(--hero-ink); }
 .bf .bk-chip[aria-pressed="true"], .bf .bk-day[aria-pressed="true"] { background: var(--bf-dark); border-color: var(--bf-dark); }
 .bf .bf-contact-fields { background: var(--bf-dark); }
 .bf .bf-contact-fields .bk-label { color: #fff; }
