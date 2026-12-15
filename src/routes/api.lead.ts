@@ -13,7 +13,7 @@ import { appendFile, mkdir } from "node:fs/promises";
 
 const FIELDS = [
   "event", "lead_id", "created_at", "updated_at", "clinic_id", "clinic_name", "clinic_phone", "name", "phone",
-  "service", "doctor", "preferred_day", "preferred_time", "contact_preference", "messenger", "messenger_phone",
+  "service", "doctor", "preferred_day", "preferred_time", "contact_preference", "messenger", "messenger_phone", "callback_slot",
   "consent", "source_page", "utm_source", "utm_medium", "utm_campaign", "status",
 ] as const;
 type Lead = Partial<Record<(typeof FIELDS)[number], string | boolean>>;
@@ -45,7 +45,7 @@ export function cleanLead(input: unknown): Lead | null {
 export function leadMessage(lead: Lead): string {
   const contact = lead.contact_preference === "message" && lead.messenger
     ? `Գրել ${lead.messenger === "viber" ? "Viber" : lead.messenger === "whatsapp" ? "WhatsApp" : "Telegram"}-ով՝ ${lead.messenger_phone || lead.phone}`
-    : "Զանգով հաստատում";
+    : `Զանգով հաստատում${lead.callback_slot ? `՝ ${lead.callback_slot}` : ""}`;
   return [
     lead.event === "lead_updated" ? "Հայտի թարմացում" : "Նոր հայտ",
     `${lead.name} · ${lead.phone}`,

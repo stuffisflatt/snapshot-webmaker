@@ -59,3 +59,37 @@ export function hoursLine(hours: WeekHours | undefined, shortDays: readonly stri
   }
   return groups.map(g => `${shortDays[g.from]}${g.to !== g.from ? `–${shortDays[g.to]}` : ""} ${g.span}`).join(", ");
 }
+
+export type CallWindow = { offset: number; weekday: number; start: string; end: string };
+
+const hhmmOf = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+
+/**
+ * Times the clinic can call back before the visit, in the clinic's own clock. Each open day is cut
+ * into morning / midday / evening windows (at 12:00 and 15:00), clipped to opening hours. Today
+ * starts no sooner than `leadMinutes` from now (rounded up to the half hour); the visit day only
+ * keeps time before `untilMinutes` (the start of the visit window). Windows under an hour are dropped.
+ * `untilOffset` is the visit day, counted in days from today.
+ */
+export function callbackWindows(
+  now: Date, hours: WeekHours | undefined, tz: string,
+  { untilOffset, untilMinutes, leadMinutes = 30, splits = [720, 900] }: { untilOffset: number; untilMinutes?: number | undefined; leadMinutes?: number; splits?: number[] },
+): CallWindow[] {
+  if (!hours) return [];
+  const out: CallWindow[] = [];
+  const nowMin = localTime(now, tz).minutes;
+  for (let i = 0; i <= untilOffset; i++) {
+    const day = localTime(new Date(now.getTime() + i * 86_400_000), tz).day;
+    const h = hours[WEEKDAYS[day]!];
+    if (!h) continue;
+    const open = toMinutes(h[0]), close = toMinutes(h[1]);
+    const cuts = [open, ...splits.filter(s => s > open && s < close), close];
+    for (let k = 0; k < cuts.length - 1; k++) {
+      let start = cuts[k]!, end = cuts[k + 1]!;
+      if (i === 0) start = Math.max(start, Math.ceil((nowMin + leadMinutes) / 30) * 30);
+      if (i === untilOffset && untilMinutes !== undefined) end = Math.min(end, untilMinutes);
+      if (end - start >= 60) out.push({ offset: i, weekday: day, start: hhmmOf(start), end: hhmmOf(end) });
+    }
+  }
+  return out;
+}

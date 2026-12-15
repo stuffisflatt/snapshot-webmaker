@@ -120,3 +120,23 @@ describe("/api/lead checks", async () => {
     expect(text).toContain("Viber-ով՝ +37498765432");
   });
 });
+
+describe("callbackWindows", async () => {
+  const { callbackWindows } = await import("@/lib/booking-time");
+  const H = { mon: ["10:00", "20:00"], tue: ["10:00", "20:00"], wed: ["10:00", "20:00"], thu: ["10:00", "20:00"], fri: ["10:00", "20:00"], sat: ["10:00", "18:00"], sun: null } as const;
+  const tz = "Asia/Yerevan";
+  // Wednesday 16 Dec 2026, 13:10 in Yerevan (UTC+4)
+  const wed = new Date("2026-12-16T09:10:00Z");
+
+  it("cuts open days into windows, today starting after the lead time", () => {
+    const w = callbackWindows(wed, H, tz, { untilOffset: 1, untilMinutes: 12 * 60 });
+    expect(w.map(x => `${x.offset} ${x.start}-${x.end}`)).toEqual(["0 14:00-15:00", "0 15:00-20:00", "1 10:00-12:00"]);
+  });
+  it("skips closed days and stops at the visit window", () => {
+    // Saturday 19 Dec, 19:00: Sunday closed, visit Monday morning (09:00) leaves nothing on Monday
+    const sat = new Date("2026-12-19T15:00:00Z");
+    expect(callbackWindows(sat, H, tz, { untilOffset: 2, untilMinutes: 9 * 60 })).toEqual([]);
+    // visit Monday evening: Monday morning and midday are fine
+    expect(callbackWindows(sat, H, tz, { untilOffset: 2, untilMinutes: 15 * 60 }).map(x => x.start)).toEqual(["10:00", "12:00"]);
+  });
+});

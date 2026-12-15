@@ -4,7 +4,7 @@ import { BOOKING, CONFIG, DOCTORS, FIRST_AVAILABLE, MESSENGER_NAMES, SERVICES } 
 import { useSheet } from "@/components/useSheet";
 import { BrandIcon } from "@/components/BrandIcon";
 import { DAYS_FULL, DAYS_SHORT, fmt, S } from "@/lib/booking-strings";
-import { localTime, replyTiming, WEEKDAYS as DAY_KEYS } from "@/lib/booking-time";
+import { callbackWindows, localTime, replyTiming, WEEKDAYS as DAY_KEYS, type CallWindow } from "@/lib/booking-time";
 import { newLeadId, normalizePhone, sendLead, track, visitSource, type ContactPreference, type Messenger } from "@/lib/lead";
 
 const BOOKING_RATING = CONFIG.rating.count;
@@ -12,7 +12,7 @@ const BOOKING_RATING = CONFIG.rating.count;
 /** Optional context from the button that opened the form (a service card, a doctor). */
 export type BookingPreset = { service?: string; doctor?: string };
 
-type Step = "form" | "choose" | "done" | "fallback";
+type Step = "form" | "choose" | "callback" | "done" | "fallback";
 
 const CONSULT = "Խորհրդատվություն";
 const TIMES = [{ id: "morning", label: "Առավոտ", hint: "09–12" }, { id: "midday", label: "Կեսօր", hint: "12–15" }, { id: "evening", label: "Երեկո", hint: "15–19" }];
@@ -143,6 +143,9 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
   const [msgPhone, setMsgPhone] = useState("");
   const [msgError, setMsgError] = useState(false);
   const [called, setCalled] = useState(false);
+  const [slot, setSlot] = useState("asap");
+  const [allSlots, setAllSlots] = useState(false);
+  const [callback, setCallback] = useState<CallWindow | null>(null);
   const [pref, setPref] = useState<ContactPreference>("call");
   const [app, setApp] = useState<Messenger | null>(null);
   const [updateFailed, setUpdateFailed] = useState(false);
@@ -246,6 +249,46 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
     if (preference === "call") { setCalled(true); setApp(null); } else setStep("done");
   };
 
+  // Call-back times before the visit (clinic clock): the three soonest are suggested, the rest on request.
+  const visitOffset = Math.max(0, days.findIndex(x => x.key === day));
+  const windows = step === "callback" ? callbackWindows(new Date(), BOOKING.hours, BOOKING.timezone, {
+    untilOffset: visitOffset, untilMinutes: ({ morning: 540, midday: 720, evening: 900 } as Record<string, number>)[time],
+  }) : [];
+  const slotKey = (w: CallWindow) => `${w.offset}-${w.start}`;
+  const dayWord = (offset: number) => {
+    const d = days[offset];
+    return offset === 0 ? "Այսօր" : offset === 1 ? "Վաղը" : d ? `${d.weekday}, ${d.date} ${d.month}` : "";
+  };
+  const openCallback = () => {
+    if (busy) return;
+    const first = callbackWindows(new Date(), BOOKING.hours, BOOKING.timezone, {
+      untilOffset: visitOffset, untilMinutes: ({ morning: 540, midday: 720, evening: 900 } as Record<string, number>)[time],
+    })[0];
+    setSlot(first ? slotKey(first) : "asap"); setAllSlots(false); setApp(null); setMsgError(false); setStep("callback");
+  };
+  const confirmCall = async () => {
+    if (busy) return;
+    const w = windows.find(x => slotKey(x) === slot) ?? null;
+    track("pref_call");
+    setPref("call"); setApp(null); setCallback(w);
+    if (!bot.current && lead.current) {
+      setBusy(true);
+      const saved = await sendLead(BOOKING.webhookUrl, {
+        ...lead.current, event: "lead_updated", contact_preference: "call", messenger: "", messenger_phone: "",
+        callback_slot: w ? `${days[w.offset] ? `${days[w.offset]!.weekday}, ${days[w.offset]!.date} ${days[w.offset]!.month}` : ""} ${w.start}–${w.end}` : S.callback_asap, updated_at: new Date().toISOString(),
+      });
+      setBusy(false);
+      if (!saved) { setUpdateFailed(true); track("fallback_shown"); }
+    }
+    setStep("done");
+  };
+  const callbackLine = () => {
+    if (!callback) return calledLine();
+    const when = callback.offset === 0 ? S.day_today : callback.offset === 1 ? S.day_tomorrow
+      : `${DAYS_FULL[callback.weekday]}, ${days[callback.offset]?.date ?? ""} ${days[callback.offset]?.month ?? ""}`;
+    return fmt(S.callback_done, { when, start: callback.start, end: callback.end });
+  };
+
   // What the visitor picked, shown back to them so they don't have to go back and check.
   const summary = (() => {
     const d = days.find(x => x.key === day);
@@ -257,11 +300,14 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
   const back = () => {
     if (busy) return;
     if (step === "form") close();
-    else if (step === "done") { setStep("choose"); setApp(null); }
+    else if (step === "done" || step === "callback") { setStep("choose"); setApp(null); }
     else { setStep("form"); setApp(null); setCalled(false); }
   };
 
-  const title = { form: S.form_title, choose: S.fallback_title, done: app && !updateFailed ? fmt(S.check_app_title, { app: MESSENGER_NAMES[app] }) : S.received_title, fallback: S.fallback_title }[step];
+  const title = {
+    form: S.form_title, choose: S.options_title, callback: S.callback_title, fallback: S.fallback_title,
+    done: updateFailed ? S.received_title : app ? fmt(S.check_app_title, { app: MESSENGER_NAMES[app] }) : S.done_call_title,
+  }[step];
 
   return (
     <div className="bk bf" data-state={closing ? "closing" : "open"} role="dialog" aria-modal="true" aria-labelledby="booking-title">
@@ -390,16 +436,16 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
               <p className="bf-note">{name.trim() ? fmt(S.choose_named, { name: name.trim() }) : S.fallback_text}</p>
               <Summary items={summary} />
               <div>
-                <button type="button" className="bf-callbtn" data-done={called || undefined} disabled={busy || called} onClick={() => choose("call")}>
-                  <span className="bf-callbtn-label" key={called ? "done" : "call"}>{called ? <><Check aria-hidden="true" />{S.call_confirmed}</> : S.confirm_call}</span>
-                  {!called && hoursNext() && <small className="bf-callbtn-hours">{hoursNext()}</small>}
+                <p className="bk-label bf-option-label">{S.option_1}</p>
+                <button type="button" className="bf-callbtn" disabled={busy} onClick={openCallback}>
+                  <span className="bf-callbtn-icon" aria-hidden="true"><Phone /></span>
+                  <span className="bf-callbtn-label">{S.confirm_call}</span>
+                  {hoursNext() && <small className="bf-callbtn-hours">{hoursNext()}</small>}
                 </button>
-                <div className="bf-reveal" data-open={called}>
-                  <div><p className="bf-hint bf-hint-dark" role="status">{called ? calledLine() : "\u00a0"}</p></div>
-                </div>
               </div>
               {apps.length > 0 && (
                 <div>
+                  <p className="bk-label bf-option-label">{S.option_2}</p>
                   <p className="bf-hint bf-hint-dark bf-perks">{S.msg_perks.split("այցից առաջ հիշեցումները").flatMap((part, i) => i ? [<strong key={i}>այցից առաջ հիշեցումները</strong>, part] : [part])}</p>
                   <div className="bf-msgs">
                     {apps.map(m => {
@@ -425,7 +471,8 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
                     })}
                   </div>
                   {(() => {
-                    const text = app ? (msgError ? S.error_phone : fmt(S.check_number, { app: MESSENGER_NAMES[app] })) : S.msg_fast;
+                    if (!app) return null;
+                    const text = msgError ? S.error_phone : fmt(S.check_number, { app: MESSENGER_NAMES[app] });
                     return <p id="bf-msg-hint" key={text} className={`bf-hint bf-hint-dark bf-swap${app ? " bf-hint-pill" : ""}`} data-error={msgError || undefined}>{text}</p>;
                   })()}
                 </div>
@@ -440,10 +487,50 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
             </div>
           )}
 
+          {step === "callback" && (
+            <div className="bf-body">
+              <p className="bf-note">{S.callback_note}</p>
+              <Summary items={summary} />
+              <fieldset className="bk-group">
+                <legend className="bk-label">{S.callback_suggested}</legend>
+                <div className="bf-slots">
+                  {(windows.length ? windows.slice(0, 3) : [null]).map(w => {
+                    const k = w ? slotKey(w) : "asap";
+                    return (
+                      <button key={k} type="button" className="bf-slot" aria-pressed={slot === k} onClick={() => setSlot(k)}>
+                        <span className="bf-slot-day">{w ? dayWord(w.offset) : S.callback_asap}</span>
+                        {w && <span className="bf-slot-time">{w.start}–{w.end}</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+                {windows.length > 3 && (
+                  <>
+                    <button type="button" className="bk-chip bf-more" aria-expanded={allSlots} aria-controls="bf-more-slots" onClick={() => setAllSlots(v => !v)}>
+                      <span>{S.callback_more}</span><ChevronDown className="bk-chip-chevron" data-open={allSlots} aria-hidden="true" />
+                    </button>
+                    {allSlots && (
+                      <div id="bf-more-slots" className="bk-chips bk-doctor-list">
+                        {windows.slice(3).map(w => (
+                          <button key={slotKey(w)} type="button" className="bk-chip" aria-pressed={slot === slotKey(w)} onClick={() => setSlot(slotKey(w))}>
+                            <span>{dayWord(w.offset)}</span><small>{w.start}–{w.end}</small>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </>
+                )}
+              </fieldset>
+              <button type="button" className="bf-primary" disabled={busy} aria-busy={busy} onClick={confirmCall}>
+                {busy ? S.sending : S.callback_confirm}<Check aria-hidden="true" />
+              </button>
+            </div>
+          )}
+
           {step === "done" && (
             <div className="bf-body">
               <Summary items={summary} />
-              <p className="bf-reply">{replyLine(pref, app)}</p>
+              <p className="bf-reply">{pref === "call" ? callbackLine() : replyLine(pref, app)}</p>
               {updateFailed ? (
                 <>
                   {/* The update did not reach the clinic: never a dead end. */}
