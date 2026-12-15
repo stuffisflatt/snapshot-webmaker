@@ -2632,3 +2632,17 @@ a.bf-msg { text-decoration: none; }
 .bf-chips-note { margin: -2px 0 10px; }
 .bf-perks { margin: 0 0 10px; }
 .bf-msg { white-space: nowrap; font-size: 15px; }
+
+/* Booking round 7: list openers are just an arrow beside the main chips; the contact fields sit
+   in a dark panel (black and white reversed), a little apart from the choices above. */
+.bk-chip.bk-chip-arrow { align-items: center; justify-content: center; min-width: 44px; padding: 8px 12px; }
+.bk-chip-arrow .bk-chip-chevron { width: 16px; height: 16px; }
+.bf .bf-contact-fields { margin-top: 18px; padding: 16px; border-radius: 16px; background: var(--hero-ink); color: #fff; }
+.bf .bf-contact-fields .bk-label { color: rgb(255 255 255 / .72); }
+.bf .bf-contact-fields input { border-color: rgb(255 255 255 / .18); background: rgb(255 255 255 / .08); color: #fff; }
+.bf .bf-contact-fields input::placeholder { color: rgb(255 255 255 / .4); }
+.bf .bf-contact-fields input:focus { border-color: rgb(255 255 255 / .6); background: rgb(255 255 255 / .12); }
+.bf .bf-contact-fields input:focus-visible { outline-color: #fff; }
+.bf .bf-contact-fields .bf-tel-code { color: rgb(255 255 255 / .6); }
+.bf .bf-contact-fields .bf-error { color: #ff8a80; }
+.bf .bf-contact-fields input[aria-invalid="true"] { border-color: #ff8a80; }

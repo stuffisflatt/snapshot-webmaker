@@ -289,8 +289,12 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
                   <button type="button" className="bk-chip" aria-pressed={service === CONSULT} onClick={() => { setService(CONSULT); setPickingService(false); }}>
                     <span>{CONSULT}</span>
                   </button>
-                  <button type="button" className="bk-chip" aria-pressed={service !== CONSULT} aria-expanded={pickingService} aria-controls="bk-service-list" onClick={() => setPickingService(p => !p)}>
-                    <span>{service !== CONSULT ? service : S.pick_service}</span><ChevronDown className="bk-chip-chevron" data-open={pickingService} aria-hidden="true" />
+                  {/* The picked service shows as its own chip; the arrow alone opens the list. */}
+                  {service !== CONSULT && (
+                    <button type="button" className="bk-chip" aria-pressed="true" onClick={() => setPickingService(p => !p)}><span>{service}</span></button>
+                  )}
+                  <button type="button" className="bk-chip bk-chip-arrow" aria-label={S.pick_service} aria-expanded={pickingService} aria-controls="bk-service-list" onClick={() => setPickingService(p => !p)}>
+                    <ChevronDown className="bk-chip-chevron" data-open={pickingService} aria-hidden="true" />
                   </button>
                 </div>
                 {pickingService && (
@@ -313,8 +317,11 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
                   <button type="button" className="bk-chip" aria-pressed={doctor === FIRST_AVAILABLE} onClick={() => { setDoctor(FIRST_AVAILABLE); setPicking(false); }}>
                     <span>{FIRST_AVAILABLE}</span>
                   </button>
-                  <button type="button" className="bk-chip" aria-pressed={doctor !== FIRST_AVAILABLE} aria-expanded={picking} aria-controls="bk-doctor-list" onClick={() => setPicking(p => !p)}>
-                    <span>{doctor !== FIRST_AVAILABLE ? doctor : "Ընտրել բժշկին"}</span><ChevronDown className="bk-chip-chevron" data-open={picking} aria-hidden="true" />
+                  {doctor !== FIRST_AVAILABLE && (
+                    <button type="button" className="bk-chip" aria-pressed="true" onClick={() => setPicking(p => !p)}><span>{doctor}</span></button>
+                  )}
+                  <button type="button" className="bk-chip bk-chip-arrow" aria-label="Ընտրել բժշկին" aria-expanded={picking} aria-controls="bk-doctor-list" onClick={() => setPicking(p => !p)}>
+                    <ChevronDown className="bk-chip-chevron" data-open={picking} aria-hidden="true" />
                   </button>
                 </div>
                 {picking && (
@@ -341,7 +348,7 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
               </fieldset>
               <Chips label={S.time_label} note={S.time_hint} value={time} onChange={setTime} options={TIMES.map(x => ({ id: x.id, text: x.label, hint: x.hint }))} />
 
-              <div className="bk-fields">
+              <div className="bk-fields bf-contact-fields">
                 <div className="bf-name-row">
                   <label className="bk-field">
                     <span className="bk-label">{S.name_label}</span>
