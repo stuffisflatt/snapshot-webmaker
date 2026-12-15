@@ -38,3 +38,44 @@ the config at them, for example `"video": "/clinics/smilepro/hero.mp4"`.
 | `results.sample` / `reviews[].sample` | Show the "Նմուշ" (sample) tag until real photos and reviews replace them |
 | `contact.bookingWhatsApp` | Receives booking requests. It is never shown on the page |
 | `services[]` | The six cards in the services section; each opens `/services/<id>` with its `items` (name + price in ֏). `from` is the lowest price |
+
+## Booking form (`booking`)
+
+The appointment form (service, doctor, day, time, name, phone); its send button saves the request
+and then asks "How should we reach you?".
+All of it is optional per clinic; without a `booking` block the form uses `contact.mobile`,
+WhatsApp `contact.bookingWhatsApp`, Viber on the mobile number, and a general "during working
+hours" reply line. Wording lives in `src/lib/booking-strings.ts` (Armenian drafts, to be checked by
+a native speaker).
+
+| Field | What it controls |
+| --- | --- |
+| `clinic_id`, `clinic_name` | Sent with every request so the clinic's alert knows who it is for |
+| `phone_display`, `phone_tel` | The phone shown on every step, and the number it dials |
+| `timezone` | The clinic's clock for "in hours" (default `Asia/Yerevan`) |
+| `hours` | `"mon"`…`"sun"`: `["09:00", "20:00"]`, or `null` when closed (`"24:00"` for midnight) |
+| `response_minutes` | "We'll call you within N minutes" while open (and still open N minutes from now) |
+| `after_hours_text_mode` | `next_opening`: "tomorrow at 10:00"; `general`: "during working hours: …" |
+| `viber_number`, `whatsapp_number`, `telegram_username` | Direct chat buttons; leave one empty to hide it |
+| `webhook_url` | Where requests are POSTed. `VITE_LEAD_WEBHOOK_URL` (environment) overrides it |
+
+### What the webhook receives
+
+JSON POSTs (the webhook must allow cross-origin requests). Step 1 sends `event: "lead_created"`
+before step 2 appears; step 2 sends `event: "lead_updated"` with the same `lead_id`. Closing the
+form at step 2 sends nothing more, so the request stays "call".
+
+`lead_id`, `created_at`, `clinic_id`, `clinic_name`, `clinic_phone`, `name`, `phone` (+374…),
+`service`, `doctor`, `preferred_day`, `preferred_time`, `contact_preference`
+(`call` | `message`), `messenger` (`viber` | `whatsapp` | `telegram` | empty), `consent`,
+`source_page`, `utm_source`, `utm_medium`, `utm_campaign`, `status` (`new`), and on updates
+`updated_at`.
+
+If the webhook fails, the form retries once after 2 seconds, then shows the phone and messenger
+buttons. A hidden honeypot field filters bots (no CAPTCHA).
+
+### Analytics
+
+Event names only, pushed to `window.dataLayer` and dispatched as a `clinic:analytics` DOM event;
+never a name, phone or reason: `form_started`, `lead_submitted`, `step2_shown`, `pref_call`,
+`pref_message_{app}`, `fallback_shown`, `direct_chat_click_{app}`, `call_now_click`.

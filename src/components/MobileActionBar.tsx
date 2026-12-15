@@ -1,9 +1,14 @@
 import { useEffect, useState } from "react";
-import { CalendarCheck, Phone } from "lucide-react";
-import { openContact } from "@/components/ContactSheet";
+import { CalendarCheck, MessageCircle, Phone } from "lucide-react";
+import { BOOKING } from "@/lib/clinic";
+import { S } from "@/lib/booking-strings";
+import { track } from "@/lib/lead";
+import { openWrite } from "@/components/WriteSheet";
 
 /**
- * Phones only: booking and calling stay within thumb reach from the services section on, and step aside at the contact section, which carries the same two actions.
+ * Phones only: [Book] [Write] [Call] within thumb reach from the services section on. Write opens
+ * the messenger sheet, Call dials the clinic. It steps aside at the contact section, which carries
+ * the same actions.
  */
 export function MobileActionBar({ onBook }: { onBook: () => void }) {
   const [shown, setShown] = useState(false);
@@ -31,8 +36,9 @@ export function MobileActionBar({ onBook }: { onBook: () => void }) {
 
   return (
     <div className="mobile-bar" data-shown={shown} inert={!shown}>
-      <button type="button" className="mobile-bar-book" onClick={onBook}><CalendarCheck />Ամրագրել այցը</button>
-      <button type="button" className="mobile-bar-call" aria-label="Կապ մեզ հետ" onClick={openContact}><Phone /></button>
+      <button type="button" className="mobile-bar-book" onClick={onBook}><CalendarCheck aria-hidden="true" />Ամրագրել այցը</button>
+      {BOOKING.messengers.length > 0 && <button type="button" className="mobile-bar-call" aria-label={S.bar_write} onClick={openWrite}><MessageCircle aria-hidden="true" /></button>}
+      <a className="mobile-bar-call" href={BOOKING.phoneHref} aria-label={S.bar_call} onClick={() => track("call_now_click")}><Phone aria-hidden="true" /></a>
     </div>
   );
 }

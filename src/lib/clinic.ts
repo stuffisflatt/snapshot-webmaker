@@ -3,8 +3,11 @@ import { z } from "zod";
 // environment variable (default "alphastom"; see vite.config.ts). Everything that differs between
 // clinics lives in that one file; interface wording (buttons, labels) stays in the components.
 import data from "@clinic-data";
+import { hoursLine, type WeekHours } from "./booking-time";
+import { DAYS_SHORT } from "./booking-strings";
 
 const text = z.string().min(1);
+const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$|^24:00$/, "use HH:MM, e.g. 09:00");
 const schema = z.object({
   slug: text,
   name: text,
@@ -54,6 +57,18 @@ const schema = z.object({
     sample: z.boolean().optional(), source: z.literal("google").optional(),
   })).min(1),
   faq: z.array(z.object({ q: text, a: text })),
+  // The two-step booking form (see src/clinics/README.md). Optional: without it, the form uses the
+  // contact numbers above and a general "during working hours" reply time.
+  booking: z.object({
+    clinic_id: text, clinic_name: text.optional(), phone_display: text, phone_tel: text,
+    timezone: text.default("Asia/Yerevan"),
+    hours: z.object(Object.fromEntries(["mon", "tue", "wed", "thu", "fri", "sat", "sun"].map(d => [d, z.tuple([hhmm, hhmm]).nullable()]))).partial(),
+    response_minutes: z.number().int().positive(),
+    // next_opening: "we'll call you tomorrow at 09:00"; general: "during working hours: {hours}".
+    after_hours_text_mode: z.enum(["next_opening", "general"]).default("next_opening"),
+    viber_number: z.string(), whatsapp_number: z.string(), telegram_username: z.string(),
+    webhook_url: z.string(),
+  }).optional(),
 });
 
 export type ClinicConfig = z.infer<typeof schema>;
@@ -93,6 +108,34 @@ export const CLINIC = {
   // Booking requests go to this WhatsApp number; it is only used inside the wa.me link, never shown.
   bookingWhatsApp: CONFIG.contact.bookingWhatsApp,
 };
+
+const digits = (s: string) => s.replace(/\D/g, "");
+const b = CONFIG.booking;
+/**
+ * Everything the booking form needs, from the clinic's `booking` block or derived from its contact
+ * details. The webhook address can also come from the VITE_LEAD_WEBHOOK_URL environment variable,
+ * which wins over the config (handy for a test webhook).
+ */
+export const BOOKING = {
+  clinicId: b?.clinic_id ?? CONFIG.slug,
+  clinicName: b?.clinic_name ?? CONFIG.name,
+  phoneDisplay: b?.phone_display ?? CONFIG.contact.mobile,
+  phoneHref: telHref(b?.phone_tel ?? CONFIG.contact.mobile),
+  timezone: b?.timezone ?? "Asia/Yerevan",
+  hours: b?.hours as WeekHours | undefined,
+  /** The hours as one line for the page, e.g. "Երկ–Շբթ 10:00–20:00" (falls back to contact.hours). */
+  hoursText: hoursLine(b?.hours as WeekHours | undefined, DAYS_SHORT) || CONFIG.contact.hours,
+  responseMinutes: b?.response_minutes ?? 15,
+  afterHoursMode: b?.after_hours_text_mode ?? "general",
+  webhookUrl: (import.meta.env?.["VITE_LEAD_WEBHOOK_URL"] as string | undefined) || b?.webhook_url || "",
+  // Direct chat links; an empty number or username hides that messenger.
+  messengers: ([
+    ["viber", b ? b.viber_number : digits(CONFIG.contact.mobile), (n: string) => `viber://chat?number=%2B${digits(n)}`],
+    ["whatsapp", b ? b.whatsapp_number : CONFIG.contact.bookingWhatsApp, (n: string) => `https://wa.me/${digits(n)}`],
+    ["telegram", b ? b.telegram_username : "", (u: string) => `https://t.me/${u.replace(/^@/, "")}`],
+  ] as const).filter(([, value]) => value).map(([id, value, link]) => ({ id, href: link(value) })),
+};
+export const MESSENGER_NAMES = { viber: "Viber", whatsapp: "WhatsApp", telegram: "Telegram" } as const;
 
 export const FIRST_AVAILABLE = "Առաջին հասանելի մասնագետը";
 

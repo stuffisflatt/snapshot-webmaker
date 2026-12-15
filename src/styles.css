@@ -2465,3 +2465,54 @@ h3.service-trigger { margin: 0; }
 .sx .sx-line:has(.sx-w) > * { transform: none !important; }
 .sx-w { display: inline-block; transform-origin: 50% 100%; }
 .sx-step:not(:first-child) .sx-w { clip-path: inset(0 0 100% 0); }
+
+/* ---- Two-step booking (BookingSheet, WriteSheet) -------------------------------------------
+   Built on the frosted .bk sheet. Every tap target is at least 48px; the clinic's phone stays
+   in view on every step; steps cross-fade in place (no new page, no new tab). */
+.bf .bk-head { margin-bottom: 10px; }
+.bf .bk-title:focus { outline: none; }
+.bf .bk-chip { min-height: 48px; padding: 12px 16px; border-radius: 12px; font-size: 14px; align-items: center; }
+.bf .bk-field input { height: 52px; font-size: 16px; } /* 16px: iPhone Safari does not zoom in on focus */
+.bf .bk-fields { grid-template-columns: 1fr; gap: 14px; }
+.bf-phone { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; min-height: 48px; margin: 0 0 14px; padding: 0 2px;
+  font-size: 15px; font-weight: 600; color: var(--hero-ink); font-variant-numeric: tabular-nums; text-decoration: none; }
+.bf-phone svg { width: 17px; height: 17px; }
+.bf-step { display: flex; flex-direction: column; animation: bf-in 280ms cubic-bezier(.32, .72, 0, 1) both; }
+@keyframes bf-in { from { opacity: 0; transform: translate3d(0, 10px, 0); } }
+@media (prefers-reduced-motion: reduce) { .bf-step { animation: bf-fade 200ms ease both; } @keyframes bf-fade { from { opacity: 0; } } }
+.bf-body { display: flex; flex-direction: column; gap: 14px; }
+.bf-tel { position: relative; display: block; }
+.bf-tel-code { position: absolute; left: 14px; top: 50%; translate: 0 -50%; font-size: 16px; color: rgb(34 35 38 / .55); pointer-events: none; font-variant-numeric: tabular-nums; }
+.bf .bf-tel input { padding-left: 58px; font-variant-numeric: tabular-nums; }
+.bf-error { display: block; margin-top: 6px; font-size: 13px; color: #b3261e; }
+.bk-field input[aria-invalid="true"] { border-color: #b3261e; }
+.bf-optional { font-weight: 400; opacity: .75; }
+.bf-trap { position: absolute; left: -10000px; width: 1px; height: 1px; opacity: 0; }
+.bf-submit { display: flex; flex-direction: column; gap: 10px; padding-top: 2px; }
+.bf-primary, .bf-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; padding: 0 20px;
+  border-radius: 14px; font: inherit; font-size: 15px; font-weight: 600; text-decoration: none; cursor: pointer; transition: transform 100ms ease-out, opacity 160ms ease; }
+.bf-primary { border: 1px solid var(--hero-ink); background: var(--hero-ink); color: #fff; }
+.bf-secondary { border: 1px solid rgb(34 35 38 / .22); background: rgb(255 255 255 / .6); color: var(--hero-ink); }
+.bf-primary svg, .bf-secondary svg { width: 18px; height: 18px; }
+.bf-primary:active, .bf-secondary:active, .bf-option:active, .bf-app:active { transform: scale(.97); }
+.bf-primary:disabled { opacity: .6; cursor: progress; }
+.bf-consent, .bf-247, .bf-note { margin: 0; font-size: 12.5px; line-height: 1.5; color: rgb(34 35 38 / .62); }
+.bf-247 { color: rgb(34 35 38 / .78); }
+.bf-reply { margin: 0; font-size: 18px; line-height: 1.45; color: var(--hero-ink); }
+.bf-or { margin: 4px 0 -4px; }
+/* Step 2: the two answers are the same size, side by side. */
+.bf-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.bf-option { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 96px; padding: 14px 10px;
+  border: 1px solid rgb(34 35 38 / .16); border-radius: 16px; background: rgb(255 255 255 / .6); color: var(--hero-ink);
+  font: inherit; font-size: 15px; font-weight: 600; text-align: center; cursor: pointer; transition: transform 100ms ease-out, background-color 160ms ease; }
+.bf-option svg { width: 22px; height: 22px; }
+.bf-option[aria-pressed="true"] { border-color: var(--hero-ink); background: var(--hero-ink); color: #fff; }
+.bf-apps { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
+.bf-app { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 14px; border-radius: 14px;
+  border: 1px solid rgb(34 35 38 / .16); background: rgb(255 255 255 / .7); color: var(--hero-ink); font: inherit; font-size: 15px; font-weight: 600;
+  text-decoration: none; cursor: pointer; transition: transform 100ms ease-out; }
+.bf-app svg { width: 18px; height: 18px; }
+.bf-app[data-app="viber"] svg { color: #7360f2; }
+.bf-app[data-app="whatsapp"] svg { color: #25d366; }
+.bf-app[data-app="telegram"] svg { color: #229ed9; }
+.bf-primary:focus-visible, .bf-secondary:focus-visible, .bf-option:focus-visible, .bf-app:focus-visible, .bf-phone:focus-visible { outline: 2px solid var(--hero-ink); outline-offset: 2px; }

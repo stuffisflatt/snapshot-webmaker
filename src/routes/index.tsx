@@ -4,7 +4,9 @@ import { riseStyle, useScrollReveal, WordReveal } from "@/components/Reveal";
 import { useSmoothScroll } from "@/components/SmoothScroll";
 import { Phone, CalendarCheck, ChevronDown, MapPin, Instagram, Facebook, ShieldCheck } from "lucide-react";
 import { CLINIC, CONFIG, fill } from "@/lib/clinic";
-import { BookingSheet, type BookingPreset } from "@/components/BookingSheet";
+import { BookingSheet, line247, type BookingPreset } from "@/components/BookingSheet";
+import { WriteSheet } from "@/components/WriteSheet";
+import { S } from "@/lib/booking-strings";
 import { StoryScroll } from "@/components/StoryScroll";
 import { StoryBackdrop } from "@/components/StoryBackdrop";
 import { DoctorShowcase } from "@/components/DoctorShowcase";
@@ -39,7 +41,8 @@ export const Route = createFileRoute("/")({
 
 // Reviews and FAQ come from the clinic config. Reviews marked "sample" carry a "Նմուշ" tag on screen.
 const REVIEWS: Review[] = CONFIG.reviews;
-const FAQ = CONFIG.faq.map(f => ({ q: f.q, a: fill(f.a) }));
+// The last question is the booking flow's own: when you can write and when the clinic calls.
+const FAQ = [...CONFIG.faq.map(f => ({ q: f.q, a: fill(f.a) })), { q: S.faq_night_q, a: line247() }];
 
 function Index() {
   useReturnHome();
@@ -109,6 +112,7 @@ function Index() {
             <p className="contact-open rise" style={riseStyle(0)}>Գրանցում {CLINIC.hours} · <span aria-hidden="true">★</span> {CONFIG.rating.value} · {CLINIC.ratingCount} կարծիք</p>
             <WordReveal className="clinic-section-title max-w-xl" text="Պատրա՞ստ եք առաջին քայլին" />
             <p className="rise mt-4 max-w-md text-lg opacity-90" style={riseStyle(3)}>Ընտրեք հարմար ժամը․ կլինիկան կկապվի ձեզ հետ՝ այցը հաստատելու համար։</p>
+            <p className="contact-247 rise mt-3 max-w-md text-sm opacity-80" style={riseStyle(3)}>{line247()}</p>
             <div className="rise mt-8 flex flex-col gap-3 sm:flex-row" style={riseStyle(4)}>
               <Button onClick={() => book()} className="btn btn-white"><CalendarCheck className="size-5" />Ամրագրել այցը</Button>
               <a href={CLINIC.mobileHref} className="btn btn-ghost-white"><Phone className="size-5" />{CLINIC.mobile}</a>
@@ -145,6 +149,7 @@ function Index() {
       <MobileActionBar onBook={() => book()} />
       <BookingSheet open={open} preset={preset} onClose={close} />
       <ContactSheet />
+      <WriteSheet />
     </div>
   );
 }

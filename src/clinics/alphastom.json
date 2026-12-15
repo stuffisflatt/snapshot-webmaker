@@ -169,6 +169,25 @@
       "content": "Երեխայիս առաջին այցն էր, և թիմը շատ համբերատար էր։ Հիմա նա ինքն է ուզում նորից գալ։" }
   ],
 
+  "booking": {
+    "_note": "DRAFT hours: confirm the real opening hours with the clinic. webhook_url: set before launch (or VITE_LEAD_WEBHOOK_URL).",
+    "clinic_id": "alphastom",
+    "clinic_name": "Alphastom Dental Clinic",
+    "phone_display": "+374 55 279227",
+    "phone_tel": "+37455279227",
+    "timezone": "Asia/Yerevan",
+    "hours": {
+      "mon": ["10:00", "20:00"], "tue": ["10:00", "20:00"], "wed": ["10:00", "20:00"],
+      "thu": ["10:00", "20:00"], "fri": ["10:00", "20:00"], "sat": ["10:00", "18:00"], "sun": null
+    },
+    "response_minutes": 15,
+    "after_hours_text_mode": "next_opening",
+    "viber_number": "+37455279227",
+    "whatsapp_number": "37495997995",
+    "telegram_username": "",
+    "webhook_url": ""
+  },
+
   "faq": [
     { "q": "Ցավո՞տ է ատամի բուժումը", "a": "Բուժումն անցկացվում է ժամանակակից տեղային անզգայացմամբ, իսկ բժիշկն ամեն քայլից առաջ բացատրում է՝ ինչ է անելու։ Եթե անհանգստանում եք կամ ցավ եք զգում, պարզապես ասեք՝ կգնանք ձեր տեմպով։" },
     { "q": "Ի՞նչ անել սուր ցավի դեպքում", "a": "Զանգահարեք {mobile} և նկարագրեք ցավը՝ այցի ժամը ճշտելու համար։ Եթե դժվարանում եք շնչել կամ կուլ տալ, կամ այտուցն արագ մեծանում է, անմիջապես զանգահարեք 103։" },

@@ -1,0 +1,77 @@
+/**
+ * Booking flow wording, Armenian first.
+ *
+ * DRAFT: every Armenian string here is a draft and must be checked by a native speaker before
+ * launch. Polite form throughout (Դուք / Ձեր). The English comment on each line is the meaning to
+ * keep. Strings marked PLACEHOLDER still need their final wording from the clinic.
+ *
+ * Placeholders filled at run time: {hours} opening hours, {phone} clinic phone, {app} messenger
+ * name, {minutes} response time, {day} "today"/"tomorrow"/weekday, {time} opening time.
+ */
+export const BOOKING_STRINGS_REVIEWED = false;
+
+export const S = {
+  // Step 1: the form
+  form_caption: "Ամրագրում", //                         "Booking"
+  form_title: "Ամրագրել", //                            "Book" (title, first part)
+  form_title_serif: "այցը", //                          "a visit" (title, serif part)
+  name_label: "Անուն", //                               "Name"
+  name_placeholder: "Ձեր անունը", //                    "Your name"
+  phone_label: "Հեռախոս", //                            "Phone"
+  submit: "Ուղարկել հայտը", //                          "Send my request"
+  sending: "Ուղարկում ենք…", //                         "Sending…"
+  consent_line: "Ուղարկելով՝ համաձայնում եք, որ կլինիկան կապվի Ձեզ հետ այս համարով։", // PLACEHOLDER "By sending, you agree the clinic may contact you on this number."
+  error_name: "Գրեք Ձեր անունը", //                     "Please enter your name"
+  error_phone: "Գրեք հայկական համար՝ օրինակ 055 123456", // "Enter an Armenian number, e.g. 055 123456"
+
+  // Step 2: how to reach you
+  choose_caption: "Հայտը պահված է", //                  "Request saved"
+  choose_title: "Ինչպե՞ս կապվենք Ձեզ հետ", //           "How should we reach you?"
+  btn_call: "Զանգահարեք ինձ", //                        "Call me"
+  btn_write: "Գրեք ինձ", //                             "Write to me"
+  choose_app: "Ընտրեք հավելվածը", //                    "Choose the app"
+  saving: "Պահում ենք…", //                             "Saving…"
+
+  // Step 3: confirmation
+  received_title: "Ձեր հայտը ստացվեց", //               "We got your request"
+  soon_call: "Կզանգահարենք Ձեզ {minutes} րոպեի ընթացքում։", //            "We'll call you within 15 minutes."
+  soon_message: "Կգրենք Ձեզ {app}-ով {minutes} րոպեի ընթացքում։", //       "We'll write to you on {app} within 15 minutes."
+  later_call: "Կզանգահարենք Ձեզ {day}՝ ժամը {time}-ին։", //               "We'll call you tomorrow at {opening time}."
+  later_message: "Կգրենք Ձեզ {app}-ով {day}՝ ոչ ուշ, քան ժամը {time}-ը։", // "We'll write to you on {app} at {opening time} at the latest."
+  general_call: "Կզանգահարենք Ձեզ աշխատանքային ժամերին՝ {hours}։", //      "We'll call you during working hours: {hours}." (no exact time known)
+  general_message: "Կգրենք Ձեզ {app}-ով աշխատանքային ժամերին՝ {hours}։", // "We'll write to you on {app} during working hours: {hours}."
+  day_today: "այսօր", //                                "today"
+  day_tomorrow: "վաղը", //                              "tomorrow"
+  or_call_now: "Կամ զանգահարեք հենց հիմա՝ {phone}", //  "Or call us now: {phone}"
+  or_write_first: "Կամ գրեք մեզ առաջինը", //            "Or write to us first"
+  done: "Լավ", //                                       "OK" (closes the sheet)
+  update_failed: "Ձեր ընտրությունը չհասավ մեզ, բայց հայտը պահված է․ կզանգահարենք Ձեզ։", // "Your choice didn't reach us, but the request is saved: we'll call you."
+
+  // Fallback: the request could not be sent
+  fallback_title: "Հայտը չհաջողվեց ուղարկել", //        "We couldn't send your request"
+  fallback_text: "Զանգահարեք կամ գրեք մեզ ուղիղ․ կպատասխանենք։", // "Call or write to us directly: we'll answer."
+  retry: "Փորձել կրկին", //                             "Try again"
+
+  // Everywhere the 24/7 line appears (six places)
+  line_247: "Գրեք մեզ ցանկացած ժամի՝ 24/7։ Զանգում ենք աշխատանքային ժամերին՝ {hours}", // "Write to us any time, 24/7. We call during working hours: {hours}."
+
+  // Sticky bar and its Write sheet
+  bar_call: "Զանգել", //                                "Call"
+  bar_write: "Գրել", //                                 "Write"
+  write_caption: "Հաղորդագրություն", //                 "Message"
+  write_title: "Գրեք", //                               "Write" (title, first part)
+  write_title_serif: "մեզ", //                          "to us" (title, serif part)
+
+  // FAQ
+  faq_night_q: "Կարո՞ղ եմ գրել գիշերը", //              PLACEHOLDER "Can I write at night?"
+
+  close: "Փակել", //                                    "Close"
+} as const;
+
+/** Weekday names, Sunday first: short for the hours line, full for "we'll call you on Monday". */
+export const DAYS_SHORT = ["Կիր", "Երկ", "Երք", "Չրք", "Հնգ", "Ուրբ", "Շբթ"] as const; // DRAFT
+export const DAYS_FULL = ["կիրակի", "երկուշաբթի", "երեքշաբթի", "չորեքշաբթի", "հինգշաբթի", "ուրբաթ", "շաբաթ"] as const; // DRAFT
+
+/** Fills {key} placeholders. */
+export const fmt = (template: string, values: Record<string, string | number>) =>
+  template.replace(/\{(\w+)\}/g, (match, key: string) => (key in values ? String(values[key]) : match));
