@@ -400,7 +400,7 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
               </div>
               {apps.length > 0 && (
                 <div>
-                  <p className="bf-hint bf-hint-dark bf-perks">{S.msg_perks}</p>
+                  <p className="bf-hint bf-hint-dark bf-perks">{S.msg_perks.split("այցից առաջ հիշեցումները").flatMap((part, i) => i ? [<strong key={i}>այցից առաջ հիշեցումները</strong>, part] : [part])}</p>
                   <div className="bf-msgs">
                     {apps.map(m => {
                       if (app && app !== m.id) {
