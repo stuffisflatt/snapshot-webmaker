@@ -15,6 +15,8 @@ export const S = {
   form_caption: "Ամրագրում", //                         "Booking"
   form_title: "Ամրագրել", //                            "Book" (title, first part)
   form_title_serif: "այցը", //                          "a visit" (title, serif part)
+  pick_service: "Ընտրել ծառայություն", //               "Choose a service"
+  pick_service_hint: "Վստահ չե՞ք՝ ընտրեք խորհրդատվություն․ բժիշկը կօգնի որոշել։", // "Not sure? Pick a consultation: the doctor will help you decide."
   name_label: "Անուն", //                               "Name"
   name_placeholder: "Ձեր անունը", //                    "Your name"
   phone_label: "Հեռախոս", //                            "Phone"
@@ -48,8 +50,8 @@ export const S = {
   update_failed: "Ձեր ընտրությունը չհասավ մեզ, բայց հայտը պահված է․ կզանգահարենք Ձեզ։", // "Your choice didn't reach us, but the request is saved: we'll call you."
 
   // Fallback: the request could not be sent
-  fallback_title: "Հայտը չհաջողվեց ուղարկել", //        "We couldn't send your request"
-  fallback_text: "Զանգահարեք կամ գրեք մեզ ուղիղ․ կպատասխանենք։", // "Call or write to us directly: we'll answer."
+  fallback_title: "Հաստատեք գրանցումը", //              "Confirm your booking" (the request could not be sent)
+  fallback_text: "Ընտրեք Ձեզ հարմար տարբերակը՝ գրանցումը հաստատելու համար, և մենք կկապվենք Ձեզ հետ։", // "Pick the way that suits you to confirm the booking, and we'll get in touch."
   retry: "Փորձել կրկին", //                             "Try again"
 
   // Everywhere the 24/7 line appears (six places)

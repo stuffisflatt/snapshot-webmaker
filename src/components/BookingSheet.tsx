@@ -100,6 +100,7 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
   const [service, setService] = useState(CONSULT);
   const [doctor, setDoctor] = useState(FIRST_AVAILABLE);
   const [picking, setPicking] = useState(false);
+  const [pickingService, setPickingService] = useState(false);
   const [day, setDay] = useState("");
   const [time, setTime] = useState("morning");
   const [errors, setErrors] = useState<{ name?: boolean; phone?: boolean }>({});
@@ -119,7 +120,7 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
   useEffect(() => {
     if (!open) return;
     setStep("form"); setName(""); setPhone(""); setErrors({}); setBusy(false);
-    setService(preset.service ?? CONSULT); setDoctor(preset.doctor ?? FIRST_AVAILABLE); setPicking(false); setDay(""); setTime("morning");
+    setService(preset.service ?? CONSULT); setDoctor(preset.doctor ?? FIRST_AVAILABLE); setPicking(false); setPickingService(false); setDay(""); setTime("morning");
     setWriting(false); setPref("call"); setApp(null); setUpdateFailed(false);
     lead.current = null; started.current = false; bot.current = false;
     reopen();
@@ -212,8 +213,30 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
         <div key={step} className="bf-step" aria-live="polite">
           {step === "form" && (
             <form className="bk-form" noValidate onSubmit={submit} onFocus={begin} onInput={begin}>
-              <Chips label="Ծառայություն" value={service} onChange={setService}
-                options={[{ id: CONSULT, text: CONSULT }, ...SERVICES.map(s => ({ id: s.title, text: s.title }))]} />
+              {/* Service: like the doctor, two buttons; the second unfolds the services only when asked for. */}
+              <fieldset className="bk-group">
+                <legend className="bk-label">Ծառայություն</legend>
+                <div className="bk-chips">
+                  <button type="button" className="bk-chip" aria-pressed={service === CONSULT} onClick={() => { setService(CONSULT); setPickingService(false); }}>
+                    <span>{CONSULT}</span>
+                  </button>
+                  <button type="button" className="bk-chip" aria-pressed={service !== CONSULT} aria-expanded={pickingService} aria-controls="bk-service-list" onClick={() => setPickingService(p => !p)}>
+                    <span>{service !== CONSULT ? service : S.pick_service}</span><ChevronDown className="bk-chip-chevron" data-open={pickingService} aria-hidden="true" />
+                  </button>
+                </div>
+                {pickingService && (
+                  <>
+                    <div id="bk-service-list" className="bk-chips bk-doctor-list">
+                      {SERVICES.map(s => (
+                        <button key={s.id} type="button" className="bk-chip" aria-pressed={service === s.title} onClick={() => { setService(s.title); setPickingService(false); }}>
+                          <span>{s.title}</span>
+                        </button>
+                      ))}
+                    </div>
+                    <p className="bf-hint">{S.pick_service_hint}</p>
+                  </>
+                )}
+              </fieldset>
               {/* Doctor: two buttons; the second unfolds the list of doctors only when asked for. */}
               <fieldset className="bk-group">
                 <legend className="bk-label">Բժիշկ</legend>
@@ -318,7 +341,7 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
 
           {step === "fallback" && (
             <div className="bf-body">
-              <p className="bf-reply">{S.fallback_text}</p>
+              <p className="bf-note">{S.fallback_text}</p>
               <CallNow className="bf-primary" label={fmt(S.or_call_now, { phone: BOOKING.phoneDisplay })} />
               <ChatButtons />
               <button type="button" className="bf-secondary" disabled={busy} onClick={() => { setStep("form"); }}><RotateCcw aria-hidden="true" />{S.retry}</button>

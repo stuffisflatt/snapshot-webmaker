@@ -2516,3 +2516,4 @@ h3.service-trigger { margin: 0; }
 .bf-app[data-app="whatsapp"] svg { color: #25d366; }
 .bf-app[data-app="telegram"] svg { color: #229ed9; }
 .bf-primary:focus-visible, .bf-secondary:focus-visible, .bf-option:focus-visible, .bf-app:focus-visible, .bf-phone:focus-visible { outline: 2px solid var(--hero-ink); outline-offset: 2px; }
+.bf-hint { margin: 8px 0 0; font-size: 12.5px; line-height: 1.5; color: rgb(34 35 38 / .62); }
