@@ -73,19 +73,6 @@ export function ChatButtons({ className = "" }: { className?: string }) {
   );
 }
 
-/** When the clinic will answer, honest about opening hours (clinic time zone). */
-function replyLine(pref: ContactPreference, app: Messenger | null, now = new Date()) {
-  const appName = app ? MESSENGER_NAMES[app] : "";
-  const t = replyTiming(now, BOOKING.hours, BOOKING.timezone, BOOKING.responseMinutes);
-  const message = pref === "message" && app;
-  if (t.kind === "soon") return fmt(message ? S.soon_message : S.soon_call, { app: appName, minutes: BOOKING.responseMinutes });
-  if (t.kind === "later" && BOOKING.afterHoursMode === "next_opening") {
-    const day = t.when === "today" ? S.day_today : t.when === "tomorrow" ? S.day_tomorrow : DAYS_FULL[t.weekday]!;
-    return fmt(message ? S.later_message : S.later_call, { app: appName, day, time: t.time });
-  }
-  return fmt(message ? S.general_message : S.general_call, { app: appName, hours: BOOKING.hoursText });
-}
-
 /** The visitor's choices in one small card: service, doctor, day, time. */
 function Summary({ items }: { items: string[] }) {
   return (
@@ -483,7 +470,7 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
                     const text = msgError ? S.error_phone : fmt(S.check_number, { app: MESSENGER_NAMES[app] });
                     return <p id="bf-msg-hint" key={text} className={`bf-hint bf-hint-dark bf-swap${app ? " bf-hint-pill" : ""}`} data-error={msgError || undefined}>{text}</p>;
                   })()}
-                  <p className="bf-hint bf-hint-dark bf-perks">{S.msg_perks.split("այցից առաջ հիշեցումները").flatMap((part, i) => i ? [<strong key={i}>այցից առաջ հիշեցումները</strong>, part] : [part])}</p>
+                  <p className="bf-hint bf-hint-dark bf-perks">{S.msg_perks.split(/(այցից առաջ հիշեցումները|արագ, ավտոմատ, 24\/7։)/).map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part))}</p>
                 </div>
               )}
               <div className="bf-reveal bf-reveal-btn" data-open={!!app}>
@@ -528,7 +515,8 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
           {step === "done" && (
             <div className="bf-body">
               <Summary items={summary} />
-              <p className="bf-reply">{pref === "call" ? callbackLine() : replyLine(pref, app)}</p>
+              {/* Messenger path: the note below says what happens next, so no timing line here. */}
+              {pref === "call" && <p className="bf-reply">{callbackLine()}</p>}
               {updateFailed ? (
                 <>
                   {/* The update did not reach the clinic: never a dead end. */}
