@@ -87,8 +87,13 @@ export const Route = createFileRoute("/api/lead")({
     handlers: {
       POST: async ({ request }) => {
         if (Number(request.headers.get("content-length") ?? 0) > 10_000) return json(413, { ok: false });
+        // The header can be missing (chunked upload), so the body itself is measured too.
         let body: unknown;
-        try { body = await request.json(); } catch { return json(400, { ok: false }); }
+        try {
+          const text = await request.text();
+          if (text.length > 10_000) return json(413, { ok: false });
+          body = JSON.parse(text);
+        } catch { return json(400, { ok: false }); }
         const lead = cleanLead(body);
         if (!lead) return json(400, { ok: false });
         try {

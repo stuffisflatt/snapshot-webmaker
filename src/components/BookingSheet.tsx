@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { ArrowUpRight, Check, ChevronDown, ChevronLeft, Phone, RotateCcw } from "lucide-react";
 import { BOOKING, CONFIG, DOCTORS, FIRST_AVAILABLE, MESSENGER_NAMES, SERVICES } from "@/lib/clinic";
 import { useSheet } from "@/components/useSheet";
@@ -6,6 +6,7 @@ import { BrandIcon } from "@/components/BrandIcon";
 import { DAYS_FULL, DAYS_SHORT, fmt, S } from "@/lib/booking-strings";
 import { callbackWindows, localTime, replyTiming, WEEKDAYS as DAY_KEYS, type CallWindow } from "@/lib/booking-time";
 import { newLeadId, normalizePhone, sendLead, track, visitSource, type ContactPreference, type Messenger } from "@/lib/lead";
+import { frontDeskBooking, sendToFrontDesk, type FrontDeskBooking, type FrontDeskChannel } from "@/lib/front-desk";
 
 const BOOKING_RATING = CONFIG.rating.count;
 
@@ -21,13 +22,14 @@ const TIMES = [{ id: "morning", label: "Առավոտ", hint: "09–12" }, { id: 
 const WEEKDAYS = ["Կիր", "Երկ", "Երք", "Չրք", "Հնգ", "Ուրբ", "Շբթ"];
 const MONTHS = ["հունվ", "փետր", "մարտ", "ապր", "մայիս", "հունիս", "հուլիս", "օգոստ", "սեպտ", "հոկտ", "նոյ", "դեկ"];
 
-/** The next seven days, starting today, labelled in Armenian. */
+/** The next seven days, starting today in the clinic's time zone (not the visitor's), labelled in Armenian. */
 function nextDays() {
+  const p = new Intl.DateTimeFormat("en-US", { timeZone: BOOKING.timezone, year: "numeric", month: "numeric", day: "numeric" }).formatToParts(new Date());
+  const get = (type: string) => Number(p.find(x => x.type === type)?.value);
   return Array.from({ length: 7 }, (_, i) => {
-    const d = new Date();
-    d.setDate(d.getDate() + i);
-    const key = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
-    return { key, weekday: WEEKDAYS[d.getDay()]!, day: i === 0 ? "Այսօր" : i === 1 ? "Վաղը" : WEEKDAYS[d.getDay()]!, date: d.getDate(), month: MONTHS[d.getMonth()]! };
+    const d = new Date(Date.UTC(get("year"), get("month") - 1, get("day") + i));
+    const key = `${d.getUTCFullYear()}-${d.getUTCMonth() + 1}-${d.getUTCDate()}`;
+    return { key, weekday: WEEKDAYS[d.getUTCDay()]!, day: i === 0 ? "Այսօր" : i === 1 ? "Վաղը" : WEEKDAYS[d.getUTCDay()]!, date: d.getUTCDate(), month: MONTHS[d.getUTCMonth()]! };
   });
 }
 
@@ -141,6 +143,26 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
   const heading = useRef<HTMLHeadingElement>(null);
   const { ref, closing, close, reopen } = useSheet(open, onClose);
   const days = useMemo(() => (open ? nextDays() : []), [open]);
+  // The receptionist app's copy of this booking. The website may only ADD a booking there, never
+  // change it, so it is sent once, when the visitor's way of contact is known: their step-2 choice,
+  // or "call" if they close the sheet (or the page) before choosing, or right away if step 1's
+  // request didn't go through.
+  const desk = useRef<{ body: FrontDeskBooking | null; sent: boolean }>({ body: null, sent: false });
+  const flushDesk = useCallback(async (channel?: FrontDeskChannel, phone?: string) => {
+    const d = desk.current;
+    if (!d.body || d.sent || bot.current) return true;
+    d.body = { ...d.body, ...(channel && { channel }), ...(phone && { phone }) };
+    d.sent = true;
+    const ok = await sendToFrontDesk(d.body);
+    if (!ok) d.sent = false; // closing the sheet or the page tries once more
+    return ok;
+  }, []);
+  useEffect(() => {
+    if (!open) return;
+    const onHide = () => { void flushDesk(); };
+    window.addEventListener("pagehide", onHide);
+    return () => { window.removeEventListener("pagehide", onHide); void flushDesk(); };
+  }, [open, flushDesk]);
 
   // Every opening starts a fresh request (a service card or doctor may preset the choices).
   useEffect(() => {
@@ -148,7 +170,7 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
     setStep("form"); setName(""); setSurname(""); setPhone(""); setErrors({}); setBusy(false);
     setService(preset.service ?? CONSULT); setDoctor(preset.doctor ?? FIRST_AVAILABLE); setPicking(false); setPickingService(false); setDay(""); setTime("morning");
     setMsgPhone(""); setMsgError(false); setCalled(false); setPref("call"); setApp(null); setUpdateFailed(false);
-    lead.current = null; started.current = false; bot.current = false;
+    lead.current = null; started.current = false; bot.current = false; desk.current = { body: null, sent: false };
     reopen();
   }, [open, preset, reopen]);
 
@@ -200,8 +222,16 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
       ...visitSource(window.location),
       status: "new",
     };
+    // Not sent yet: kept (and refreshed if the visitor comes back to fix the form) until step 2.
+    if (!desk.current.sent) {
+      desk.current.body = frontDeskBooking({
+        clinicId: BOOKING.clinicId, name: String(lead.current["name"]), phone: normalized ?? "", channel: "call",
+        dayKey: day, window: time, service,
+      });
+    }
     setBusy(true);
     const saved = await sendLead(BOOKING.webhookUrl, lead.current);
+    if (!saved) await flushDesk("call"); // the receptionist still gets it; the visitor sees the phone and messengers
     setBusy(false);
     if (saved) { track("lead_submitted"); setApp(null); setMsgError(false); setCalled(false); setStep("choose"); track("step2_shown"); }
     else { setStep("fallback"); track("fallback_shown"); }
@@ -224,12 +254,16 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
     setPref(preference); setApp(messenger); setMsgNumber(number ?? "");
     if (!bot.current && lead.current) {
       setBusy(true);
-      const saved = await sendLead(BOOKING.webhookUrl, {
-        ...lead.current, event: "lead_updated", contact_preference: preference, messenger: messenger ?? "",
-        messenger_phone: number ?? "", updated_at: new Date().toISOString(),
-      });
+      const channel: FrontDeskChannel = messenger === "whatsapp" || messenger === "viber" ? messenger : "call";
+      const [saved, desked] = await Promise.all([
+        sendLead(BOOKING.webhookUrl, {
+          ...lead.current, event: "lead_updated", contact_preference: preference, messenger: messenger ?? "",
+          messenger_phone: number ?? "", updated_at: new Date().toISOString(),
+        }),
+        flushDesk(channel, number ?? undefined),
+      ]);
       setBusy(false);
-      if (!saved) { setUpdateFailed(true); track("fallback_shown"); }
+      if (!saved || !desked) { setUpdateFailed(true); track("fallback_shown"); }
     }
     // Call: confirmed right here (the messengers stay for booking now); message: the confirmation step.
     if (preference === "call") { setCalled(true); setApp(null); } else setStep("done");
@@ -269,12 +303,15 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
     setPref("call"); setApp(null); setCallback(w);
     if (!bot.current && lead.current) {
       setBusy(true);
-      const saved = await sendLead(BOOKING.webhookUrl, {
-        ...lead.current, event: "lead_updated", contact_preference: "call", messenger: "", messenger_phone: "",
-        callback_slot: w ? `${days[w.offset] ? `${days[w.offset]!.weekday}, ${days[w.offset]!.date} ${days[w.offset]!.month}` : ""} ${w.start}–${w.end}` : S.callback_asap, updated_at: new Date().toISOString(),
-      });
+      const [saved, desked] = await Promise.all([
+        sendLead(BOOKING.webhookUrl, {
+          ...lead.current, event: "lead_updated", contact_preference: "call", messenger: "", messenger_phone: "",
+          callback_slot: w ? `${days[w.offset] ? `${days[w.offset]!.weekday}, ${days[w.offset]!.date} ${days[w.offset]!.month}` : ""} ${w.start}–${w.end}` : S.callback_asap, updated_at: new Date().toISOString(),
+        }),
+        flushDesk("call"),
+      ]);
       setBusy(false);
-      if (!saved) { setUpdateFailed(true); track("fallback_shown"); }
+      if (!saved || !desked) { setUpdateFailed(true); track("fallback_shown"); }
     }
     setStep("done");
   };
