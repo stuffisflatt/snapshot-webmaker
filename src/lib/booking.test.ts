@@ -64,11 +64,11 @@ describe("visitSource", () => {
 });
 
 describe("sendLead", () => {
-  const ok = () => Promise.resolve(new Response("{}", { status: 200 }));
+  const ok = () => Promise.resolve(Response.json({ ok: true }));
   const fail = () => Promise.resolve(new Response("", { status: 500 }));
   it("posts JSON once when the webhook answers", async () => {
     const fetchImpl = vi.fn(ok);
-    expect(await sendLead("https://hook.test", { lead_id: "1" }, { fetchImpl, retryDelay: 0 })).toBe(true);
+    expect(await sendLead("https://hook.test", { lead_id: "1" }, { fetchImpl, retryDelay: 0 })).toBe("saved");
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     const [url, init] = fetchImpl.mock.calls[0]! as unknown as [string, RequestInit];
     expect(url).toBe("https://hook.test");
@@ -77,13 +77,19 @@ describe("sendLead", () => {
   });
   it("retries once, then succeeds", async () => {
     const fetchImpl = vi.fn().mockImplementationOnce(fail).mockImplementationOnce(ok);
-    expect(await sendLead("https://hook.test", {}, { fetchImpl, retryDelay: 0 })).toBe(true);
+    expect(await sendLead("https://hook.test", {}, { fetchImpl, retryDelay: 0 })).toBe("saved");
     expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
   it("gives up after the retry (network errors included)", async () => {
     const fetchImpl = vi.fn(() => Promise.reject(new TypeError("offline")));
-    expect(await sendLead("https://hook.test", {}, { fetchImpl, retryDelay: 0 })).toBe(false);
+    expect(await sendLead("https://hook.test", {}, { fetchImpl, retryDelay: 0 })).toBe("unknown");
     expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+  it("preserves an uncertain outcome after a later rejection", async () => {
+    const rejected = () => Response.json({ outcome: "not_saved" }, { status: 503 });
+    const fetchImpl = vi.fn().mockRejectedValueOnce(new TypeError("response lost")).mockImplementation(rejected);
+    expect(await sendLead("/api/lead", {}, { fetchImpl, retryDelay: 0 })).toBe("unknown");
+    expect(await sendLead("/api/lead", {}, { fetchImpl, retryDelay: 0 })).toBe("not_saved");
   });
   it("waits before the retry", async () => {
     vi.useFakeTimers();
@@ -92,12 +98,12 @@ describe("sendLead", () => {
     await vi.advanceTimersByTimeAsync(1999);
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(1);
-    expect(await done).toBe(false);
+    expect(await done).toBe("unknown");
     expect(fetchImpl).toHaveBeenCalledTimes(2);
     vi.useRealTimers();
   });
   it("no webhook configured: falls back at once", async () => {
-    expect(await sendLead("", {})).toBe(false);
+    expect(await sendLead("", {})).toBe("not_saved");
   });
 });
 
