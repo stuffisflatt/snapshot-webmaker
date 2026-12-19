@@ -38,9 +38,8 @@ export const S = {
 
   // Step 3: confirmation
   received_title: "Ձեր հայտը ստացվեց", //               "We got your request"
-  check_app_title: "Ստուգեք Ձեր {app}-ը", //              "Check your {app}"
-  check_app_note: "Ձեր հայտն ընդունված է։ {app}-ում մեր մասնագետը կգրի Ձեզ {number} համարին՝ հաստատելու այցի օրն ու ժամը։ Եթե ուզում եք ինչ-որ բան փոխել, պարզապես պատասխանեք նրան։",
-  //  "Your request is accepted. In {app} our staff will write to you at {number} to confirm the day and time of the visit. To change anything, just reply."
+  check_app_title: "{app}-ի համարը պահպանված է",
+  check_app_note: "Ձեր հայտը ստացվել է։ Նախընտրելի կապի միջոցը՝ {app}, {number}։ Այցի օրը և ժամը կհաստատվեն կլինիկայի աշխատակցի հետ։",
   error_day: "Ընտրեք օրը", //                              "Choose a day"
   summary_label: "Ձեր ընտրությունը", //                    "Your choice"
   time_label: "Ընտրեք մոտավոր ժամ", //                    "Pick an approximate time"
@@ -59,9 +58,12 @@ export const S = {
   update_failed: "Ձեր ընտրությունը չհասավ մեզ, բայց հայտը պահված է․ կզանգահարենք Ձեզ։", // "Your choice didn't reach us, but the request is saved: we'll call you."
 
   // Fallback: the request could not be sent
-  fallback_title: "Հաստատեք գրանցումը", //              "Confirm your booking" (the request could not be sent)
+  fallback_title: "Չհաջողվեց ուղարկել հայտը",
+  unconfirmed_title: "Հայտի ստացումը չի հաստատվել",
+  unconfirmed_text: "Հնարավոր է՝ կլինիկան ստացել է հայտը։ Փորձեք կրկին նույն հայտով կամ կապվեք կլինիկայի հետ։",
+  not_received: "Մենք չստացանք Ձեր հայտը։ Զանգահարեք, գրեք մեզ կամ փորձեք նորից։",
   choose_named: "Հարգելի {name}, ընտրեք Ձեզ հարմար տարբերակը՝ գրանցումը հաստատելու համար, և մենք կկապվենք Ձեզ հետ։", // "{name}, pick the way that suits you…"
-  msg_perks: "Ստացեք գրանցման հաստատումն ու այցից առաջ հիշեցումները Viber-ով կամ WhatsApp-ով՝ արագ, ավտոմատ, 24/7։", // "Get the booking confirmation and reminders before the visit on Viber or WhatsApp: fast, automatic, 24/7."
+  msg_perks: "Ընտրեք, թե որ հավելվածով է Ձեզ հարմար կապվել կլինիկայի հետ։",
   options_title: "Գրանցման հաստատման տարբերակներ", //   "Ways to confirm your booking"
   option_1: "Տարբերակ 1", //                              "Option 1"
   option_2: "Տարբերակ 2", //                              "Option 2"
@@ -73,8 +75,8 @@ export const S = {
   callback_more: "Այլ ժամեր", //                          "Other times"
   callback_asap: "Հնարավորինս շուտ", //                   "As soon as possible"
   callback_confirm: "Հաստատել", //                        "Confirm"
-  callback_done: "Կզանգահարենք Ձեզ {when}՝ {start}–{end} միջակայքում։", // "We'll call you {when} between {start} and {end}."
-  done_call_title: "Կզանգահարենք Ձեզ", //                  "We'll call you"
+  callback_done: "Զանգի համար նշել եք {when}՝ {start}–{end}։",
+  done_call_title: "Ձեր հայտը ստացվել է",
   fallback_text: "Ընտրեք Ձեզ հարմար տարբերակը՝ գրանցումը հաստատելու համար, և մենք կկապվենք Ձեզ հետ։", // "Pick the way that suits you to confirm the booking, and we'll get in touch."
   retry: "Փորձել կրկին", //                             "Try again"
   confirm_call: "Զանգով հաստատում", //                   "Confirm by phone call"

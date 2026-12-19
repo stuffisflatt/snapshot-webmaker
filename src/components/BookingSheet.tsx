@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { ArrowUpRight, Check, ChevronDown, ChevronLeft, Phone, RotateCcw } from "lucide-react";
 import { BOOKING, CONFIG, DOCTORS, FIRST_AVAILABLE, MESSENGER_NAMES, SERVICES } from "@/lib/clinic";
 import { useSheet } from "@/components/useSheet";
@@ -6,7 +6,7 @@ import { BrandIcon } from "@/components/BrandIcon";
 import { DAYS_FULL, DAYS_SHORT, fmt, S } from "@/lib/booking-strings";
 import { callbackWindows, localTime, replyTiming, WEEKDAYS as DAY_KEYS, type CallWindow } from "@/lib/booking-time";
 import { newLeadId, normalizePhone, sendLead, track, visitSource, type ContactPreference, type Messenger } from "@/lib/lead";
-import { frontDeskBooking, sendToFrontDesk, type FrontDeskBooking, type FrontDeskChannel } from "@/lib/front-desk";
+import { isoDay, pageLang } from "@/lib/front-desk";
 
 const BOOKING_RATING = CONFIG.rating.count;
 
@@ -29,7 +29,7 @@ function nextDays() {
   return Array.from({ length: 7 }, (_, i) => {
     const d = new Date(Date.UTC(get("year"), get("month") - 1, get("day") + i));
     const key = `${d.getUTCFullYear()}-${d.getUTCMonth() + 1}-${d.getUTCDate()}`;
-    return { key, weekday: WEEKDAYS[d.getUTCDay()]!, day: i === 0 ? "Այսօր" : i === 1 ? "Վաղը" : WEEKDAYS[d.getUTCDay()]!, date: d.getUTCDate(), month: MONTHS[d.getUTCMonth()]! };
+    return { key, weekday: WEEKDAYS[d.getUTCDay()]!, day: i === 0 ? "Այսօր" : i === 1 ? "Վաղը" : WEEKDAYS[d.getUTCDay()]!, date: d.getUTCDate(), month: MONTHS[d.getUTCMonth()]!, hours: BOOKING.hours?.[DAY_KEYS[d.getUTCDay()]!] };
   });
 }
 
@@ -137,40 +137,20 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
   const [pref, setPref] = useState<ContactPreference>("call");
   const [app, setApp] = useState<Messenger | null>(null);
   const [updateFailed, setUpdateFailed] = useState(false);
+  const [outcomeUnknown, setOutcomeUnknown] = useState(false);
   const lead = useRef<Record<string, unknown> | null>(null);
   const started = useRef(false);
   const bot = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const { ref, closing, close, reopen } = useSheet(open, onClose);
   const days = useMemo(() => (open ? nextDays() : []), [open]);
-  // The receptionist app's copy of this booking. The website may only ADD a booking there, never
-  // change it, so it is sent once, when the visitor's way of contact is known: their step-2 choice,
-  // or "call" if they close the sheet (or the page) before choosing, or right away if step 1's
-  // request didn't go through.
-  const desk = useRef<{ body: FrontDeskBooking | null; sent: boolean }>({ body: null, sent: false });
-  const flushDesk = useCallback(async (channel?: FrontDeskChannel, phone?: string) => {
-    const d = desk.current;
-    if (!d.body || d.sent || bot.current) return true;
-    d.body = { ...d.body, ...(channel && { channel }), ...(phone && { phone }) };
-    d.sent = true;
-    const ok = await sendToFrontDesk(d.body);
-    if (!ok) d.sent = false; // closing the sheet or the page tries once more
-    return ok;
-  }, []);
-  useEffect(() => {
-    if (!open) return;
-    const onHide = () => { void flushDesk(); };
-    window.addEventListener("pagehide", onHide);
-    return () => { window.removeEventListener("pagehide", onHide); void flushDesk(); };
-  }, [open, flushDesk]);
-
   // Every opening starts a fresh request (a service card or doctor may preset the choices).
   useEffect(() => {
     if (!open) return;
     setStep("form"); setName(""); setSurname(""); setPhone(""); setErrors({}); setBusy(false);
     setService(preset.service ?? CONSULT); setDoctor(preset.doctor ?? FIRST_AVAILABLE); setPicking(false); setPickingService(false); setDay(""); setTime("morning");
-    setMsgPhone(""); setMsgError(false); setCalled(false); setPref("call"); setApp(null); setUpdateFailed(false);
-    lead.current = null; started.current = false; bot.current = false; desk.current = { body: null, sent: false };
+    setMsgPhone(""); setMsgError(false); setCalled(false); setPref("call"); setApp(null); setUpdateFailed(false); setOutcomeUnknown(false);
+    lead.current = null; started.current = false; bot.current = false;
     reopen();
   }, [open, preset, reopen]);
 
@@ -188,9 +168,10 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
     event?.preventDefault();
     if (busy) return;
     const normalized = normalizePhone(phone);
-    const next = { name: false, day: !day, phone: !normalized }; // the name is not checked
+    const visitTime = visitTimes.find(option => option.id === time);
+    const next = { name: false, day: !day || !visitTime, phone: !normalized }; // the name is not checked
     setErrors(next);
-    if (next.day || next.phone) {
+    if (!visitTime || next.day || next.phone) {
       const target = ref.current?.querySelector<HTMLElement>(next.day ? "#bf-days" : "#bf-phone");
       requestAnimationFrame(() => {
         target?.scrollIntoView({ block: "center", behavior: "smooth" });
@@ -204,7 +185,9 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
 
     const again = lead.current;
     lead.current = {
-      event: again ? "lead_updated" : "lead_created",
+      event: "lead_created",
+      updated_at: new Date().toISOString(),
+      call_day: isoDay(day)!, call_window: time, lang: pageLang(),
       lead_id: (again?.["lead_id"] as string | undefined) ?? newLeadId(),
       created_at: (again?.["created_at"] as string | undefined) ?? new Date().toISOString(),
       clinic_id: BOOKING.clinicId,
@@ -213,28 +196,30 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
       name: `${name.trim()} ${surname.trim()}`.trim(),
       phone: normalized,
       service,
-      doctor,
+      doctor: doctor === FIRST_AVAILABLE ? "" : doctor,
       preferred_day: (() => { const d = days.find(x => x.key === day); return d ? `${d.day}, ${d.date} ${d.month}` : "ցանկացած"; })(),
-      preferred_time: (() => { const x = TIMES.find(v => v.id === time)!; return `${x.label} (${x.hint})`; })(),
+      preferred_time: `${visitTime.label} (${visitTime.hint})`,
+      preferred_visit_range: visitTime.hint,
       contact_preference: "call",
       messenger: "",
       consent: true,
       ...visitSource(window.location),
       status: "new",
     };
-    // Not sent yet: kept (and refreshed if the visitor comes back to fix the form) until step 2.
-    if (!desk.current.sent) {
-      desk.current.body = frontDeskBooking({
-        clinicId: BOOKING.clinicId, name: String(lead.current["name"]), phone: normalized ?? "", channel: "call",
-        dayKey: day, window: time, service,
-      });
-    }
+    await sendInitial(lead.current);
+  };
+
+  const sendInitial = async (payload: Record<string, unknown>) => {
     setBusy(true);
-    const saved = await sendLead(BOOKING.webhookUrl, lead.current);
-    if (!saved) await flushDesk("call"); // the receptionist still gets it; the visitor sees the phone and messengers
+    const result = await sendLead("/api/lead", payload);
     setBusy(false);
-    if (saved) { track("lead_submitted"); setApp(null); setMsgError(false); setCalled(false); setStep("choose"); track("step2_shown"); }
-    else { setStep("fallback"); track("fallback_shown"); }
+    if (result === "saved") {
+      setOutcomeUnknown(false);
+      track("lead_submitted"); setApp(null); setMsgError(false); setCalled(false); setStep("choose"); track("step2_shown");
+    } else {
+      if (result === "unknown") setOutcomeUnknown(true);
+      setStep("fallback"); track("fallback_shown");
+    }
   };
 
   // Tapping a messenger selects it (tap again to undo) and offers the visitor's number to check.
@@ -254,16 +239,13 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
     setPref(preference); setApp(messenger); setMsgNumber(number ?? "");
     if (!bot.current && lead.current) {
       setBusy(true);
-      const channel: FrontDeskChannel = messenger === "whatsapp" || messenger === "viber" ? messenger : "call";
-      const [saved, desked] = await Promise.all([
-        sendLead(BOOKING.webhookUrl, {
+      const saved = (await sendLead("/api/lead", {
           ...lead.current, event: "lead_updated", contact_preference: preference, messenger: messenger ?? "",
           messenger_phone: number ?? "", updated_at: new Date().toISOString(),
-        }),
-        flushDesk(channel, number ?? undefined),
-      ]);
+      })) === "saved";
       setBusy(false);
-      if (!saved || !desked) { setUpdateFailed(true); track("fallback_shown"); }
+      setUpdateFailed(!saved);
+      if (!saved) track("fallback_shown");
     }
     // Call: confirmed right here (the messengers stay for booking now); message: the confirmation step.
     if (preference === "call") { setCalled(true); setApp(null); } else setStep("done");
@@ -272,6 +254,21 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
   // Call-back times before the visit (clinic clock), hours of one day only: the first day with all
   // three windows, else the day with the most. With no time left before the visit (booked late at
   // night for the next morning), the one window that runs into the visit is offered instead.
+  const visitTimesFor = (key: string) => {
+    const hours = days.find(d => d.key === key)?.hours;
+    if (!hours) return [];
+    const minutes = (value: string) => Number(value.slice(0, 2)) * 60 + Number(value.slice(3));
+    const now = localTime(new Date(), BOOKING.timezone);
+    const bands = [[540, 720], [720, 900], [900, 1140]] as const;
+    return TIMES.flatMap((option, index) => {
+      const start = Math.max(bands[index]![0], minutes(hours[0]));
+      const end = Math.min(bands[index]![1], minutes(hours[1]));
+      const hhmm = (value: number) => String(Math.floor(value / 60)).padStart(2, "0") + ":" + String(value % 60).padStart(2, "0");
+      return start < end && (key !== days[0]?.key || now.minutes < end)
+        ? [{ ...option, hint: hhmm(start) + "–" + hhmm(end) }] : [];
+    });
+  };
+  const visitTimes = visitTimesFor(day);
   const visitOffset = Math.max(0, days.findIndex(x => x.key === day));
   // Set when every call time left before the visit falls on a single day.
   let tightDay = false;
@@ -303,15 +300,13 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
     setPref("call"); setApp(null); setCallback(w);
     if (!bot.current && lead.current) {
       setBusy(true);
-      const [saved, desked] = await Promise.all([
-        sendLead(BOOKING.webhookUrl, {
+      const saved = (await sendLead("/api/lead", {
           ...lead.current, event: "lead_updated", contact_preference: "call", messenger: "", messenger_phone: "",
           callback_slot: w ? `${days[w.offset] ? `${days[w.offset]!.weekday}, ${days[w.offset]!.date} ${days[w.offset]!.month}` : ""} ${w.start}–${w.end}` : S.callback_asap, updated_at: new Date().toISOString(),
-        }),
-        flushDesk("call"),
-      ]);
+      })) === "saved";
       setBusy(false);
-      if (!saved || !desked) { setUpdateFailed(true); track("fallback_shown"); }
+      setUpdateFailed(!saved);
+      if (!saved) track("fallback_shown");
     }
     setStep("done");
   };
@@ -325,20 +320,21 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
   // What the visitor picked, shown back to them so they don't have to go back and check.
   const summary = (() => {
     const d = days.find(x => x.key === day);
-    const tm = TIMES.find(v => v.id === time)!;
+    const tm = (visitTimes.find(v => v.id === time) || TIMES[0]!);
     return [doctor !== FIRST_AVAILABLE ? doctor : "", d ? `${d.weekday}, ${d.date} ${d.month}` : "", `${tm.label} ${tm.hint}`].filter(Boolean);
   })();
 
   // The top button steps back: to the form from step 2 or the fallback, to step 2 from the confirmation.
   const back = () => {
     if (busy) return;
-    if (step === "form") close();
+    if (step === "form" || step === "choose" || (step === "fallback" && outcomeUnknown)) close();
     else if (step === "done" || step === "callback") { setStep("choose"); setApp(null); }
     else { setStep("form"); setApp(null); setCalled(false); }
   };
 
   const title = {
-    form: S.form_title, choose: S.options_title, callback: S.callback_title, fallback: S.fallback_title,
+    form: S.form_title, choose: S.options_title, callback: S.callback_title,
+    fallback: outcomeUnknown ? S.unconfirmed_title : S.fallback_title,
     done: updateFailed ? S.received_title : app ? fmt(S.check_app_title, { app: MESSENGER_NAMES[app] }) : S.done_call_title,
   }[step];
 
@@ -356,7 +352,7 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
               {step === "form" ? <>{title} <span className="bk-serif">{S.form_title_serif}</span></> : title}
             </h2>
           </div>
-          <button type="button" className="bk-close" aria-label={step === "form" ? S.close : S.back} onClick={back}><ChevronLeft /></button>
+          <button type="button" className="bk-close" aria-label={step === "form" || step === "choose" || (step === "fallback" && outcomeUnknown) ? S.close : S.back} onClick={back}><ChevronLeft /></button>
         </header>
         {/* The clinic's number stays in view on every step. */}
 
@@ -423,15 +419,15 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
               <fieldset id="bf-days" className="bk-group">
                 <legend className="bk-label">Նախընտրելի օր</legend>
                 <div className="bk-days">
-                  {days.map(d => (
-                    <button key={d.key} type="button" className="bk-day" aria-pressed={day === d.key} aria-describedby={errors.day ? "bf-day-error" : undefined} onClick={() => { setDay(d.key); setErrors(x => ({ ...x, day: false })); }}>
+                  {days.filter(d => visitTimesFor(d.key).length > 0).map(d => (
+                    <button key={d.key} type="button" className="bk-day" aria-pressed={day === d.key} aria-describedby={errors.day ? "bf-day-error" : undefined} onClick={() => { setDay(d.key); setTime(visitTimesFor(d.key)[0]!.id); setErrors(x => ({ ...x, day: false })); }}>
                       <small>{d.day}</small><strong>{d.date}</strong><small>{d.month}</small>
                     </button>
                   ))}
                 </div>
                 {errors.day && <span id="bf-day-error" className="bf-error-pill" role="alert">{S.error_day}</span>}
               </fieldset>
-              <Chips label={S.time_label} note={S.time_hint} value={time} onChange={setTime} options={TIMES.map(x => ({ id: x.id, text: x.label, hint: x.hint }))} />
+              <Chips label={S.time_label} note={S.time_hint} value={time} onChange={setTime} options={visitTimes.map(x => ({ id: x.id, text: x.label, hint: x.hint }))} />
 
               <div className="bk-fields bf-contact-fields">
                 <div className="bf-name-row">
@@ -507,7 +503,7 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
                     const text = msgError ? S.error_phone : fmt(S.check_number, { app: MESSENGER_NAMES[app] });
                     return <p id="bf-msg-hint" key={text} className={`bf-hint bf-hint-dark bf-swap${app ? " bf-hint-pill" : ""}`} data-error={msgError || undefined}>{text}</p>;
                   })()}
-                  <p className="bf-hint bf-hint-dark bf-perks">{S.msg_perks.split(/(այցից առաջ հիշեցումները|արագ, ավտոմատ, 24\/7։)/).map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part))}</p>
+                  <p className="bf-hint bf-hint-dark bf-perks">{S.msg_perks}</p>
                 </div>
               )}
               <div className="bf-reveal bf-reveal-btn" data-open={!!app}>
@@ -553,7 +549,7 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
             <div className="bf-body">
               <Summary items={summary} />
               {/* Messenger path: the note below says what happens next, so no timing line here. */}
-              {pref === "call" && <p className="bf-reply">{callbackLine()}</p>}
+              {pref === "call" && !updateFailed && <p className="bf-reply">{callbackLine()}</p>}
               {updateFailed ? (
                 <>
                   {/* The update did not reach the clinic: never a dead end. */}
@@ -568,10 +564,13 @@ export function BookingSheet({ open, preset, onClose }: { open: boolean; preset:
 
           {step === "fallback" && (
             <div className="bf-body">
-              <p className="bf-note">{S.fallback_text}</p>
+              <p className="bf-note">{outcomeUnknown ? S.unconfirmed_text : S.not_received}</p>
               <CallNow className="bf-primary" label={fmt(S.or_call_now, { phone: BOOKING.phoneDisplay })} />
               <ChatButtons />
-              <button type="button" className="bf-secondary" disabled={busy} onClick={() => { setStep("form"); }}><RotateCcw aria-hidden="true" />{S.retry}</button>
+              <button type="button" className="bf-secondary" disabled={busy} aria-busy={busy} onClick={() => {
+                if (outcomeUnknown && lead.current) void sendInitial(lead.current);
+                else setStep("form");
+              }}><RotateCcw aria-hidden="true" />{busy ? S.sending : S.retry}</button>
             </div>
           )}
         </div>

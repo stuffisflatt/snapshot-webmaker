@@ -37,17 +37,16 @@ export function visitSource(location: Pick<Location, "pathname" | "search">) {
 
 const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
-/**
- * POSTs the payload as JSON. On failure (network error, timeout or a non-2xx answer) it tries once
- * more after `retryDelay`, then gives up and returns false, so the page can offer a phone call and
- * the messengers instead. The webhook must accept cross-origin JSON POSTs (CORS).
- */
+export type LeadOutcome = "saved" | "not_saved" | "unknown";
+
+/** Retry the same payload once. A rejection cannot resolve an earlier missing response. */
 export async function sendLead(
   url: string,
   payload: Record<string, unknown>,
   { retryDelay = 2000, timeout = 8000, fetchImpl = globalThis.fetch }: { retryDelay?: number; timeout?: number; fetchImpl?: typeof fetch } = {},
-): Promise<boolean> {
-  if (!url) return false;
+): Promise<LeadOutcome> {
+  if (!url) return "not_saved";
+  let outcome: LeadOutcome = "not_saved";
   for (let attempt = 0; attempt < 2; attempt++) {
     if (attempt) await wait(retryDelay);
     const abort = new AbortController();
@@ -60,14 +59,17 @@ export async function sendLead(
         keepalive: true,
         signal: abort.signal,
       });
-      if (res.ok) return true;
+      // Only the booking API can confirm that this attempt was saved or rejected.
+      const result = await res.json().catch(() => null);
+      if (res.ok && result?.ok === true) return "saved";
+      if (res.ok || result?.outcome !== "not_saved") outcome = "unknown";
     } catch {
-      // network error or timeout: retry once, then fall back
+      outcome = "unknown";
     } finally {
       clearTimeout(timer);
     }
   }
-  return false;
+  return outcome;
 }
 
 export type BookingEvent =
