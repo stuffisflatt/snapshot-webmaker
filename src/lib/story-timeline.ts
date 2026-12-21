@@ -1,3 +1,4 @@
+import { FRAME_COUNT } from "./frame-groups";
 import { CONFIG } from "@/lib/clinic";
 
 // All original frames from the first clip, spread continuously over 01–03.
@@ -21,7 +22,7 @@ export function storyLayers(progress: number, reducedMotion = false, _phone = fa
 }
 
 /** Stills cut from story.mp4 (every second frame), used on touch screens instead of scrubbing video. */
-export const STORY_VIDEO_FRAMES = 74;
+export const STORY_VIDEO_FRAMES = FRAME_COUNT;
 export const storyFrameSrc = (index: number) =>
   `${CONFIG.story.frames}/${String(index + 1).padStart(3, "0")}.webp`;
 /** Scroll progress (0..1) to the still that shows it; the whole range spans first to last frame. */

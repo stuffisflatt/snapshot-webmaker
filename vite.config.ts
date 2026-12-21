@@ -1,3 +1,4 @@
+import { mediaManifest } from "./media-build";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
@@ -7,6 +8,7 @@ import { nitro } from "nitro/vite";
 import { clinicDataPath } from "./src/clinics/select";
 
 export default defineConfig({
+  define: { __MEDIA__: JSON.stringify(mediaManifest()) },
   plugins: [tailwindcss(), tanstackStart({ server: { entry: "server" } }), nitro(), react()],
   resolve: {
     alias: {

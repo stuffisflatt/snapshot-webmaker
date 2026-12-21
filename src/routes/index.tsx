@@ -1,3 +1,4 @@
+import { media } from "@/lib/frame-groups";
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useState } from "react";
 import { riseStyle, useScrollReveal, WordReveal } from "@/components/Reveal";
@@ -32,7 +33,12 @@ const origin = import.meta.env["VITE_SITE_URL"] as string | undefined;
 export const Route = createFileRoute("/")({
   head: () => ({
     links: [
-      { rel: "preload", as: "image", href: CONFIG.hero.poster, fetchPriority: "high" },
+      {
+        rel: "preload",
+        as: "image",
+        href: media.hero[CONFIG.hero.poster] ?? CONFIG.hero.poster,
+        fetchPriority: "high",
+      },
       ...(origin ? [{ rel: "canonical", href: new URL("/", origin).href }] : []),
     ],
     meta: [

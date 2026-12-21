@@ -1,3 +1,4 @@
+import { frameGroups, media as assets, unpack } from "@/lib/frame-groups";
 import { useEffect, useRef, useState } from "react";
 import { openContact } from "@/components/ContactSheet";
 import { ArrowUpRight, CalendarCheck, Phone } from "lucide-react";
@@ -142,29 +143,47 @@ export function StoryScroll({
     const section = ref.current;
     if (!stills || !section) return;
     let cancelled = false;
-    // Fill large gaps first so fast scrolls have a nearby decoded frame.
-    const queue = [0, STORY_VIDEO_FRAMES - 1];
-    for (let stride = 8; stride >= 1; stride /= 2) {
-      for (let i = stride; i < STORY_VIDEO_FRAMES - 1; i += stride === 8 ? 8 : stride * 2)
-        queue.push(i);
-    }
-    if (reduceMotion) queue.splice(2, queue.length - 2, storyFrameIndex(0.5));
+    const controller = new AbortController();
+    const urls: string[] = [];
+    const groups = reduceMotion ? [[storyFrameIndex(0.5), STORY_VIDEO_FRAMES - 1]] : frameGroups();
+    let nextGroup = 0;
+    readyRef.current = [true];
+    framesRef.current = [];
+    const decode = async (index: number, blob?: Blob) => {
+      const img = new Image();
+      img.decoding = "async";
+      if (blob) {
+        img.src = URL.createObjectURL(blob);
+        urls.push(img.src);
+      } else img.src = storyFrameSrc(index);
+      try {
+        await img.decode();
+        if (!cancelled) {
+          framesRef.current[index] = img;
+          readyRef.current[index] = true;
+          refreshFrame.current?.();
+        }
+      } catch {
+        if (!cancelled && blob) await decode(index);
+      }
+    };
     const load = async () => {
-      while (!cancelled) {
-        const i = queue.shift();
-        if (i === undefined) return;
-        const img = new Image();
-        img.decoding = "async";
-        img.src = storyFrameSrc(i);
-        framesRef.current[i] = img;
-        try {
-          await img.decode();
-          if (!cancelled) {
-            readyRef.current[i] = true;
-            refreshFrame.current?.();
+      while (!cancelled && nextGroup < groups.length) {
+        const group = nextGroup++;
+        const indices = groups[group]!;
+        const pack =
+          !reduceMotion && CONFIG.story.frames === "/media/story-frames" && assets.packs[group];
+        let blobs: Blob[] = [];
+        if (pack) {
+          try {
+            const res = await fetch(pack, { signal: controller.signal });
+            if (res.ok) blobs = unpack(await res.arrayBuffer(), indices.length);
+          } catch {
+            /* Fall back to individual WebPs for this group. */
           }
-        } catch {
-          /* Keep the nearest available frame. */
+        }
+        for (let j = 0; !cancelled && j < indices.length; j += 2) {
+          await Promise.all(indices.slice(j, j + 2).map((index, k) => decode(index, blobs[j + k])));
         }
       }
     };
@@ -172,7 +191,7 @@ export function StoryScroll({
       (entries) => {
         if (!entries[0]?.isIntersecting) return;
         observer.disconnect();
-        for (let worker = 0; worker < 4; worker++) void load();
+        for (let worker = 0; worker < 2; worker++) void load();
       },
       { rootMargin: "0px 0px 50px" },
     );
@@ -187,6 +206,8 @@ export function StoryScroll({
     start();
     return () => {
       cancelled = true;
+      controller.abort();
+      urls.forEach((url) => URL.revokeObjectURL(url));
       window.removeEventListener("scroll", start);
       observer.disconnect();
     };
@@ -262,7 +283,9 @@ export function StoryScroll({
             .map(([, row]) => ({ words: row, h: row[0]!.offsetHeight || 1 }));
         }),
       );
+    let phoneWidth = -1;
     const forgetTags = () => {
+      phoneWidth = -1;
       tagRows.clear();
       units = null;
     };
@@ -306,7 +329,7 @@ export function StoryScroll({
         }
         if (index >= 0 && index !== shownFrame) {
           shownFrame = index;
-          still.src = storyFrameSrc(index);
+          still.src = framesRef.current[index]?.src ?? storyFrameSrc(index);
         }
         return;
       }
@@ -352,13 +375,15 @@ export function StoryScroll({
                 window.innerWidth - 40,
                 Math.max(180, window.innerHeight - 190) * pose.aspect,
               );
-          frame.style.width = `${width}px`;
-          if (phone) {
+          if (!phone || phoneWidth !== width) frame.style.width = `${width}px`;
+          if (phone && phoneWidth !== width) {
+            phoneWidth = width;
             // frame height (the title sits above it) and width (title and text share its left edge)
             section.style.setProperty("--sx-frame", `${frame.offsetHeight}px`);
             section.style.setProperty("--sx-fw", `${width}px`);
           }
-          section.style.setProperty("--sx-ar", String(aspect));
+          if (!phone || section.style.getPropertyValue("--sx-ar") !== String(aspect))
+            section.style.setProperty("--sx-ar", String(aspect));
         }
       }
       // Photos travel up from below the screen into the row under the video; transform
@@ -484,7 +509,9 @@ export function StoryScroll({
     };
     // The browser owns scrolling. Only oversized wheel input is bounded;
     // visual easing never moves the page or waits for a decoded frame.
-    const onScroll = () => update();
+    const onScroll = () => {
+      if (visible) update();
+    };
     const onWheel = (event: WheelEvent) => {
       if (
         !event.cancelable ||
@@ -533,7 +560,16 @@ export function StoryScroll({
     window.addEventListener("resize", update);
     window.addEventListener("resize", forgetTags);
     reduced.addEventListener("change", update);
-    if (still) refreshFrame.current = schedule;
+    // Decoded frames need only repaint the image, not recompute text and geometry.
+    let imageRaf = 0;
+    if (still)
+      refreshFrame.current = () => {
+        if (!visible || raf || imageRaf || disposed) return;
+        imageRaf = requestAnimationFrame(() => {
+          imageRaf = 0;
+          if (visible && !raf && !disposed) syncVideo();
+        });
+      };
     video?.addEventListener("loadedmetadata", syncVideo);
     video?.addEventListener("seeked", syncVideo);
     update();
@@ -546,6 +582,7 @@ export function StoryScroll({
       window.removeEventListener("resize", forgetTags);
       window.removeEventListener("wheel", onWheel);
       reduced.removeEventListener("change", update);
+      cancelAnimationFrame(imageRaf);
       refreshFrame.current = null;
       video?.removeEventListener("loadedmetadata", syncVideo);
       video?.removeEventListener("seeked", syncVideo);

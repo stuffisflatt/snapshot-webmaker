@@ -1,3 +1,4 @@
+import { media } from "@/lib/frame-groups";
 import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
 import { MobileNav } from "@/components/MobileNav";
 import { openContact } from "@/components/ContactSheet";
@@ -189,11 +190,15 @@ export function HeroHeader({ onBook }: { onBook: () => void }) {
             loop
             playsInline
             preload="none"
-            poster={CONFIG.hero.poster}
+            poster={media.hero[CONFIG.hero.poster] ?? CONFIG.hero.poster}
             disablePictureInPicture
           >
-            <source src={CONFIG.hero.videoPhone} type="video/mp4" media="(max-width: 767px)" />
-            <source src={CONFIG.hero.video} type="video/mp4" />
+            <source
+              src={media.hero[CONFIG.hero.videoPhone] ?? CONFIG.hero.videoPhone}
+              type="video/mp4"
+              media="(max-width: 767px)"
+            />
+            <source src={media.hero[CONFIG.hero.video] ?? CONFIG.hero.video} type="video/mp4" />
           </video>
           {!playing && <span className="film-loading" />}
         </div>
