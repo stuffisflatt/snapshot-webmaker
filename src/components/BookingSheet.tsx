@@ -15,7 +15,7 @@ import {
   newLeadId,
   normalizePhone,
   sendLead,
-  track,
+  track as trackLive,
   visitSource,
   type ContactPreference,
   type Messenger,
@@ -30,6 +30,11 @@ import {
 const BOOKING_RATING = CONFIG.rating.count;
 
 /** Optional context from the button that opened the form (a service card, a doctor). */
+const preview = import.meta.env["VITE_BOOKING_ENABLED"] !== "true";
+const track: typeof trackLive = (event) => {
+  if (!preview) trackLive(event);
+};
+
 export type BookingPreset = { service?: string; doctor?: string };
 
 type Step = "form" | "choose" | "callback" | "done" | "fallback";
@@ -196,7 +201,12 @@ function calledLine(now = new Date()) {
  *    as an update to the same lead. Closing here keeps "call".
  * Then an honest confirmation: when the clinic will answer, and how to reach it right now.
  */
-export function BookingSheet({
+export function BookingSheet(props: Parameters<typeof BookingDialog>[0]) {
+  // Unmount the demo on dismissal so its in-memory fields are discarded.
+  return preview && !props.open ? null : <BookingDialog {...props} />;
+}
+
+function BookingDialog({
   open,
   preset,
   onClose,
@@ -242,7 +252,7 @@ export function BookingSheet({
   });
   const flushDesk = useCallback(async (channel?: FrontDeskChannel, phone?: string) => {
     const d = desk.current;
-    if (!d.body || d.sent || bot.current) return true;
+    if (preview || !d.body || d.sent || bot.current) return true;
     d.body = { ...d.body, ...(channel && { channel }), ...(phone && { phone }) };
     d.sent = true;
     const ok = await sendToFrontDesk(d.body);
@@ -310,10 +320,9 @@ export function BookingSheet({
     }
   };
 
-  const preview = import.meta.env["VITE_BOOKING_ENABLED"] !== "true";
   const submit = async (event?: FormEvent<HTMLFormElement>) => {
     event?.preventDefault();
-    if (preview || busy) return;
+    if (busy) return;
     const normalized = normalizePhone(phone);
     const next = { name: false, day: !day, phone: !normalized }; // the name is not checked
     setErrors(next);
@@ -335,6 +344,14 @@ export function BookingSheet({
       return;
     }
 
+    // Demo follows normal validation but never creates a lead or queues delivery.
+    if (preview) {
+      setMsgPhone((normalized ?? "").replace(/^\+374(\d{2})(\d+)$/, "$1 $2"));
+      setApp(null);
+      setMsgError(false);
+      setStep("choose");
+      return;
+    }
     const again = lead.current;
     lead.current = {
       event: again ? "lead_updated" : "lead_created",
@@ -415,7 +432,7 @@ export function BookingSheet({
     setPref(preference);
     setApp(messenger);
     setMsgNumber(number ?? "");
-    if (!bot.current && lead.current) {
+    if (!preview && !bot.current && lead.current) {
       setBusy(true);
       const channel: FrontDeskChannel =
         messenger === "whatsapp" || messenger === "viber" ? messenger : "call";
@@ -505,7 +522,7 @@ export function BookingSheet({
     setPref("call");
     setApp(null);
     setCallback(w);
-    if (!bot.current && lead.current) {
+    if (!preview && !bot.current && lead.current) {
       setBusy(true);
       const [saved, desked] = await Promise.all([
         sendLead(BOOKING.webhookUrl, {
@@ -570,11 +587,13 @@ export function BookingSheet({
     choose: S.options_title,
     callback: S.callback_title,
     fallback: S.fallback_title,
-    done: updateFailed
-      ? S.received_title
-      : app
-        ? fmt(S.check_app_title, { app: MESSENGER_NAMES[app] })
-        : S.done_call_title,
+    done: preview
+      ? "Փորձարկումն ավարտված է"
+      : updateFailed
+        ? S.received_title
+        : app
+          ? fmt(S.check_app_title, { app: MESSENGER_NAMES[app] })
+          : S.done_call_title,
   }[step];
 
   return (
@@ -596,7 +615,9 @@ export function BookingSheet({
                 Google-ում
               </p>
             ) : (
-              <p className="bk-caption">{step === "choose" ? S.choose_caption : " "}</p>
+              <p className="bk-caption">
+                {preview ? "Փորձնական տարբերակ" : step === "choose" ? S.choose_caption : " "}
+              </p>
             )}
             <h2 id="booking-title" ref={heading} tabIndex={-1} className="bk-title">
               {step === "form" ? (
@@ -621,10 +642,17 @@ export function BookingSheet({
 
         <div key={step} className="bf-step" aria-live="polite">
           {step === "form" && (
-            <form className="bk-form" noValidate onSubmit={submit} onFocus={begin} onInput={begin}>
+            <form
+              autoComplete={preview ? "off" : undefined}
+              className="bk-form"
+              noValidate
+              onSubmit={submit}
+              onFocus={begin}
+              onInput={begin}
+            >
               {preview && (
                 <p role="note" className="bk-label">
-                  Փորձնական տարբերակ․ հայտերը չեն ուղարկվում։ Ժամերը նախնական են։
+                  Փորձնական տարբերակ․ տվյալները չեն պահպանվում կամ ուղարկվում։
                 </p>
               )}
               {/* Service: like the doctor, two buttons; the second unfolds the services only when asked for. */}
@@ -800,7 +828,7 @@ export function BookingSheet({
                     <span className="bk-label">{S.name_label}</span>
                     <input
                       id="bf-name"
-                      autoComplete="given-name"
+                      autoComplete={preview ? "off" : "given-name"}
                       placeholder={S.name_placeholder}
                       value={name}
                       onChange={(e) => setName(e.target.value)}
@@ -810,7 +838,7 @@ export function BookingSheet({
                     <span className="bk-label">{S.surname_label}</span>
                     <input
                       id="bf-surname"
-                      autoComplete="family-name"
+                      autoComplete={preview ? "off" : "family-name"}
                       placeholder={S.surname_placeholder}
                       value={surname}
                       onChange={(e) => setSurname(e.target.value)}
@@ -826,7 +854,7 @@ export function BookingSheet({
                     <input
                       id="bf-phone"
                       type="tel"
-                      autoComplete="tel-national"
+                      autoComplete={preview ? "off" : "tel-national"}
                       inputMode="tel"
                       placeholder="55 123456"
                       value={phone}
@@ -856,17 +884,16 @@ export function BookingSheet({
               />
 
               <div className="bf-submit">
-                <button
-                  type="submit"
-                  className="bf-primary"
-                  disabled={preview || busy}
-                  aria-busy={busy}
-                >
+                <button type="submit" className="bf-primary" disabled={busy} aria-busy={busy}>
                   {busy ? S.sending : S.submit}
                   <ArrowUpRight aria-hidden="true" />
                 </button>
                 <p className="bf-consent">
-                  Այցի օրը և ժամը կհաստատվեն կլինիկայի կողմից։ {S.consent_line}
+                  {preview ? (
+                    "Օգտագործեք փորձնական տվյալներ։"
+                  ) : (
+                    <>Այցի օրը և ժամը կհաստատվեն կլինիկայի կողմից։ {S.consent_line}</>
+                  )}
                 </p>
               </div>
             </form>
@@ -875,7 +902,11 @@ export function BookingSheet({
           {step === "choose" && (
             <div className="bf-body bf-body-choose">
               <p className="bf-note">
-                {name.trim() ? fmt(S.choose_named, { name: name.trim() }) : S.fallback_text}
+                {preview
+                  ? "Փորձնական քայլ․ ընտրեք կապի եղանակը։"
+                  : name.trim()
+                    ? fmt(S.choose_named, { name: name.trim() })
+                    : S.fallback_text}
               </p>
               <Summary items={summary} />
               <div>
@@ -907,7 +938,7 @@ export function BookingSheet({
                                 id="bf-msg-phone"
                                 type="tel"
                                 inputMode="tel"
-                                autoComplete="tel-national"
+                                autoComplete={preview ? "off" : "tel-national"}
                                 value={msgPhone}
                                 aria-invalid={msgError || undefined}
                                 aria-describedby="bf-msg-hint"
@@ -953,9 +984,11 @@ export function BookingSheet({
                     );
                   })()}
                   <p className="bf-hint bf-hint-dark bf-perks">
-                    {S.msg_perks
-                      .split(/(այցից առաջ հիշեցումները|արագ, ավտոմատ, 24\/7։)/)
-                      .map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part))}
+                    {preview
+                      ? "Փորձնական ռեժիմում հաղորդագրություն չի ուղարկվում։"
+                      : S.msg_perks
+                          .split(/(այցից առաջ հիշեցումները|արագ, ավտոմատ, 24\/7։)/)
+                          .map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part))}
                   </p>
                 </div>
               )}
@@ -979,7 +1012,9 @@ export function BookingSheet({
 
           {step === "callback" && (
             <div className="bf-body">
-              <p className="bf-note">{S.callback_note}</p>
+              <p className="bf-note">
+                {preview ? "Ընտրեք փորձնական զանգի ժամը։ Զանգ չի կատարվի։" : S.callback_note}
+              </p>
               <Summary items={summary} />
               <fieldset className="bk-group">
                 <legend className="bk-label">{S.callback_suggested}</legend>
@@ -1032,8 +1067,13 @@ export function BookingSheet({
             <div className="bf-body">
               <Summary items={summary} />
               {/* Messenger path: the note below says what happens next, so no timing line here. */}
-              {pref === "call" && <p className="bf-reply">{callbackLine()}</p>}
-              {updateFailed ? (
+              {!preview && pref === "call" && <p className="bf-reply">{callbackLine()}</p>}
+              {preview ? (
+                <p role="status" className="bf-reply">
+                  {app ? MESSENGER_NAMES[app] : "Հեռախոսազանգ"} · Հայտ չի ուղարկվել։ Տվյալները չեն
+                  պահպանվել։ Զանգ կամ հաղորդագրություն չի լինելու։
+                </p>
+              ) : updateFailed ? (
                 <>
                   {/* The update did not reach the clinic: never a dead end. */}
                   <p className="bf-note">{S.update_failed}</p>

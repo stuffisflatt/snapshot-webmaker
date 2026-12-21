@@ -62,6 +62,7 @@ export function StoryScroll({
   const [stills, setStills] = useState(false);
   const frameRef = useRef<HTMLImageElement>(null);
   const framesRef = useRef<HTMLImageElement[]>([]);
+  const refreshFrame = useRef<(() => void) | null>(null);
   const readyRef = useRef<boolean[]>([]);
   const [reduceMotion, setReduceMotion] = useState(false);
   useEffect(() => {
@@ -118,8 +119,15 @@ export function StoryScroll({
       },
       { rootMargin: "0px 0px 50px" },
     );
-    observer.observe(section);
+    const start = () => {
+      if (window.scrollY <= 0) return;
+      window.removeEventListener("scroll", start);
+      observer.observe(section);
+    };
+    window.addEventListener("scroll", start, { passive: true });
+    start();
     return () => {
+      window.removeEventListener("scroll", start);
       cancelled = true;
       observer.disconnect();
       controller.abort();
@@ -151,7 +159,10 @@ export function StoryScroll({
         framesRef.current[i] = img;
         try {
           await img.decode();
-          if (!cancelled) readyRef.current[i] = true;
+          if (!cancelled) {
+            readyRef.current[i] = true;
+            refreshFrame.current?.();
+          }
         } catch {
           /* Keep the nearest available frame. */
         }
@@ -522,6 +533,7 @@ export function StoryScroll({
     window.addEventListener("resize", update);
     window.addEventListener("resize", forgetTags);
     reduced.addEventListener("change", update);
+    if (still) refreshFrame.current = schedule;
     video?.addEventListener("loadedmetadata", syncVideo);
     video?.addEventListener("seeked", syncVideo);
     update();
@@ -534,6 +546,7 @@ export function StoryScroll({
       window.removeEventListener("resize", forgetTags);
       window.removeEventListener("wheel", onWheel);
       reduced.removeEventListener("change", update);
+      refreshFrame.current = null;
       video?.removeEventListener("loadedmetadata", syncVideo);
       video?.removeEventListener("seeked", syncVideo);
     };

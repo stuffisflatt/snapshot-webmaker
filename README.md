@@ -7,7 +7,7 @@ Standalone TanStack Start application using React, Vite, Tailwind and Nitro. Use
 3. Run `bun run test`, `bunx tsc --noEmit` and `bun run lint`.
 4. Run `bun run build`, then `npm start` for the Node production server. Vercel uses vercel.json.
 
-Preview is the default. Booking submissions are disabled, the API returns 503 and no booking records are written to disk. Phone and external contact links remain active. Use synthetic information for testing.
+Preview is the default. The booking demo validates entries and simulates callback and messenger confirmations in memory. Closing it discards entries. No booking is submitted, the API returns 503 and no booking records are written to disk. Phone and external contact links remain active. Use synthetic information for testing.
 
 Set VITE_SITE_URL to the final HTTPS origin before building for canonical and social preview URLs. Verify clinic hours, prices, ratings, contact links and rights to all sample media. Only verified reviews should have the sample flag removed in src/clinics/alphastom.json.
 
