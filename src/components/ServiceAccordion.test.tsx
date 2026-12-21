@@ -1,17 +1,38 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createMemoryHistory, createRootRoute, createRoute, createRouter, Outlet, RouterProvider } from "@tanstack/react-router";
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  Outlet,
+  RouterProvider,
+} from "@tanstack/react-router";
 import { ServiceAccordion } from "./ServiceAccordion";
 import { SERVICES } from "@/lib/clinic";
 
-afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 /** Renders the cards inside a minimal router, so their links resolve to the category pages. */
 async function renderCards() {
   const root = createRootRoute({ component: () => <Outlet /> });
-  const home = createRoute({ getParentRoute: () => root, path: "/", component: () => <ServiceAccordion /> });
-  const page = createRoute({ getParentRoute: () => root, path: "/services/$id", component: () => <p>service page</p> });
-  const router = createRouter({ routeTree: root.addChildren([home, page]), history: createMemoryHistory({ initialEntries: ["/"] }) });
+  const home = createRoute({
+    getParentRoute: () => root,
+    path: "/",
+    component: () => <ServiceAccordion />,
+  });
+  const page = createRoute({
+    getParentRoute: () => root,
+    path: "/services/$id",
+    component: () => <p>service page</p>,
+  });
+  const router = createRouter({
+    routeTree: root.addChildren([home, page]),
+    history: createMemoryHistory({ initialEntries: ["/"] }),
+  });
   render(<RouterProvider router={router} />);
   await screen.findByText(SERVICES[0]!.title);
   return router;

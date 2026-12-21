@@ -23,13 +23,20 @@ export default function Team({ members = [] }: { members?: TeamMember[] }) {
   return (
     <section id="team" className="team-introduction" aria-labelledby="team-heading">
       <svg className="team-bottom-decoration" fill="none" viewBox="0 0 460 154" aria-hidden="true">
-        <path d="M-87 458C-102 348-77 239-15 188C57 129 181 150 352 341C278-374 634 381 548 43" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="40" />
+        <path
+          d="M-87 458C-102 348-77 239-15 188C57 129 181 150 352 341C278-374 634 381 548 43"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="40"
+        />
       </svg>
       <div className="team-intro-heading">
         <div className="team-heading-copy">
-        <h2 id="team-heading" className="clinic-section-title">Մեր մասնագետները
-        </h2>
-        <p>Բազմապրոֆիլ թիմ՝ ձեր ժպիտի առողջության համար։</p>
+          <h2 id="team-heading" className="clinic-section-title">
+            Մեր մասնագետները
+          </h2>
+          <p>Բազմապրոֆիլ թիմ՝ ձեր ժպիտի առողջության համար։</p>
         </div>
       </div>
 
@@ -39,8 +46,20 @@ export default function Team({ members = [] }: { members?: TeamMember[] }) {
         {profiles.map((member, index) => (
           <article className="team-profile" key={`${member.photo}-${index}`}>
             <div className="team-profile-photo">
-              <img src={member.photo} srcSet={member.photoSrcSet} sizes="(max-width: 600px) 220px, 256px" alt={isSample ? `Նմուշային դիմանկար ${index + 1}` : member.name} width={256} height={368} loading="eager" decoding="async" />
-              <div className="team-profile-caption"><h3>{member.name}</h3><p>{member.specialty}</p></div>
+              <img
+                src={member.photo}
+                srcSet={member.photoSrcSet}
+                sizes="(max-width: 600px) 220px, 256px"
+                alt={isSample ? `Նմուշային դիմանկար ${index + 1}` : member.name}
+                width={256}
+                height={368}
+                loading="eager"
+                decoding="async"
+              />
+              <div className="team-profile-caption">
+                <h3>{member.name}</h3>
+                <p>{member.specialty}</p>
+              </div>
             </div>
           </article>
         ))}
@@ -48,8 +67,16 @@ export default function Team({ members = [] }: { members?: TeamMember[] }) {
 
       <figure className="team-intro-footer">
         <div>
-          {lead && <figcaption className="team-lead"><h3>{lead.name}</h3><span>{lead.specialty} · Alphastom</span></figcaption>}
-          <blockquote>«Յուրաքանչյուր ժպիտի հետևում անհատական պատմություն է։ Մեր նպատակը հոգատար մոտեցմամբ ձեր ժպիտի առողջությունն ու գեղեցկությունը պահպանելն է։»</blockquote>
+          {lead && (
+            <figcaption className="team-lead">
+              <h3>{lead.name}</h3>
+              <span>{lead.specialty} · Alphastom</span>
+            </figcaption>
+          )}
+          <blockquote>
+            «Յուրաքանչյուր ժպիտի հետևում անհատական պատմություն է։ Մեր նպատակը հոգատար մոտեցմամբ ձեր
+            ժպիտի առողջությունն ու գեղեցկությունը պահպանելն է։»
+          </blockquote>
         </div>
       </figure>
     </section>

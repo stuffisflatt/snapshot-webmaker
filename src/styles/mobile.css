@@ -1,0 +1,473 @@
+/* ---- Native feel on touch screens (mobile-native) ---- */
+html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+a, button, [role="button"], summary, label { touch-action: manipulation; }
+button, [role="button"], .clinic-hero-cta, .bk-chip, .bk-day, .ct-row, .m-nav-btn, .doc-arrow, .mobile-bar a, .mobile-bar button {
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+@media (pointer: coarse) { input, textarea, select, .bk-field input { font-size: 16px; } }
+
+/* ---- Phone navbar: two frosted icons in the hero only; the pill menu is gone on phones ---- */
+.m-nav, .m-caption, .m-contact-cards { display: none; }
+@media (max-width: 767px) {
+  .site-nav { display: none; }
+  .m-nav { position: absolute; z-index: 5; top: calc(14px + env(safe-area-inset-top, 0px)); left: 16px; right: 16px; display: flex; justify-content: space-between; pointer-events: none; }
+  .m-nav-btn { pointer-events: auto; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid rgb(255 255 255 / .55); border-radius: 50%;
+    background: rgb(255 255 255 / .42); color: var(--hero-ink); -webkit-backdrop-filter: blur(16px) saturate(180%); backdrop-filter: blur(16px) saturate(180%);
+    box-shadow: 0 6px 18px -10px rgb(0 0 0 / .45); transition: transform 120ms ease-out, background-color 160ms ease; }
+  .m-nav-btn svg { width: 20px; height: 20px; }
+  .m-nav-btn:active { transform: scale(.94); background: rgb(255 255 255 / .7); }
+}
+.m-menu { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.m-menu a { display: flex; align-items: center; gap: 14px; padding: 16px 2px; border-bottom: 1px solid rgb(34 35 38 / .1); color: var(--hero-ink); font-size: 17px; letter-spacing: -.02em; text-decoration: none; }
+.m-menu li:last-child a { border-bottom: 0; }
+.m-menu a svg { width: 18px; height: 18px; margin-left: auto; opacity: .4; }
+.m-menu a:active { opacity: .6; }
+.m-menu-num { width: 22px; font-size: 12px; font-weight: 500; color: rgb(34 35 38 / .45); font-variant-numeric: tabular-nums; }
+
+/* ---- Phones: FAQ, contact and footer in the site's own style ---- */
+@media (max-width: 767px) {
+  .m-caption { display: block; margin: 0 0 10px; font-size: 13px; font-weight: 500; letter-spacing: .02em; color: rgb(245 245 247 / .5); }
+  .faq-section, .contact-section { background: #0e0e10; color: #f5f5f7; }
+  .faq-section { padding: 72px 20px 40px; }
+  .faq-section .clinic-section-title, .contact-section .clinic-section-title { font-family: "Noto Sans Armenian Variable", system-ui, sans-serif; font-size: 2rem; font-weight: 400; line-height: 1.1; letter-spacing: -.045em; color: #f5f5f7; }
+  .faq-section ul { margin-top: 24px; border-color: rgb(255 255 255 / .1); }
+  .faq-section ul > li { border-color: rgb(255 255 255 / .1); }
+  .faq-section li button { padding-block: 18px; font-size: 15px; font-weight: 500; line-height: 1.4; letter-spacing: -.01em; color: #f5f5f7; }
+  .faq-section li button svg { box-sizing: content-box; padding: 5px; border: 1px solid rgb(255 255 255 / .2); border-radius: 50%; width: 14px; height: 14px; }
+  .faq-section li p { font-size: 14px; line-height: 1.6; color: rgb(245 245 247 / .64); }
+  .contact-section .contact-content { padding: 56px 20px 40px; }
+  .contact-section .contact-content > p { font-size: 14px; line-height: 1.6; color: rgb(245 245 247 / .64); opacity: 1; }
+  .contact-section .btn-ghost-white, .contact-section .contact-details { display: none; }
+  .contact-section .btn-white { width: 100%; height: 50px; border-radius: 12px; font-size: 15px; font-weight: 500; }
+  .m-contact-cards { display: grid; margin-top: 28px; }
+  .m-contact-cards .ct-row { background: rgb(255 255 255 / .05); border-color: rgb(255 255 255 / .1); color: #f5f5f7; }
+  .m-contact-cards .ct-icon { background: #f5f5f7; color: #121214; }
+  .m-contact-cards .ct-text small { color: rgb(245 245 247 / .55); }
+  .clinic-footer { justify-content: center; gap: 8px; padding-top: 22px; border-top: 1px solid rgb(255 255 255 / .08); background: #0e0e10; font-size: 11.5px; color: rgb(245 245 247 / .45); text-align: center; }
+  .clinic-footer > span { display: inline-flex; align-items: center; gap: 6px; }
+  .clinic-footer svg { display: none; }
+  .clinic-footer .rounded-sm { border: 0; padding: 0; font-size: 11.5px; font-weight: 400; }
+}
+
+/* Pinned full-screen layers run behind Safari's floating toolbar (iOS 26) instead of stopping above
+   it: they take the large viewport height. The story's content stays centred on the visible area by
+   padding the bottom with the toolbar's height (large minus small viewport). */
+.sx-stage, .story-backdrop-pin, .dark-backdrop-pin { height: 100lvh; }
+.sx .sx-stage { padding-bottom: calc(40px + (100lvh - 100svh)); }
+@media (max-width: 767px) { .sx .sx-stage { padding-bottom: calc(32px + (100lvh - 100svh)); } }
+
+/* Story stills on touch screens take the video's exact place and shape. */
+.sx-video .sx-still { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 4px; background: #e8e8ed; clip-path: inset(0 round 4px); }
+.sx .sx-video .sx-still { aspect-ratio: var(--sx-ar, 1.78); }
+
+/* ---- Phones: story steps without numbers, tags before the sentence, tight under the video ---- */
+@media (max-width: 767px) {
+  .sx .sx-text { margin-top: 14px; }
+  .sx .sx-step { display: flex; flex-direction: column; }
+  .sx .sx-step .sx-line:has(.sx-num) { display: none; }
+  .sx .sx-step .sx-line:has(.sx-title) { order: 1; }
+  .sx .sx-step .sx-line:has(.sx-tags) { order: 2; }
+  .sx .sx-step .sx-line:has(.sx-desc) { order: 3; }
+  .sx .sx-step .sx-line:has(.sx-actions) { order: 4; }
+}
+
+/* ---- Phones and small tablets: doctor card with overlapping chips and controls ----
+   One column; the photo spans it. The stat chips straddle the photo's top edge and the language tag
+   its bottom edge (each overlapping by half its height, horizontal position unchanged). The arrows
+   sit inside the photo's bottom-right corner with the counter just below the photo on the right. */
+@media (max-width: 900px) {
+  .doc .doc-grid { grid-template-columns: minmax(0, 1fr) auto; row-gap: 22px; }
+  .doc .doc-intro { grid-column: 1 / -1; order: 1; position: relative; z-index: 3; margin-bottom: -33px; }
+  .doc .doc-line, .doc .doc-specs { display: none; }
+  .doc .doc-photo { grid-column: 1 / -1; order: 2; }
+  .doc .doc-creds { grid-column: 1; order: 3; display: flex; flex-direction: column; align-items: flex-start; position: relative; z-index: 3; margin-top: -33px; }
+  .doc .doc-creds .doc-langs { order: -1; margin: 0 0 18px; }
+  .doc .doc-foot { grid-column: 2; order: 3; align-self: start; display: flex; flex-direction: column; align-items: flex-end; gap: 20px; position: relative; z-index: 3; margin-top: -98px; margin-right: 12px; }
+  .doc .doc-foot .doc-nav { order: 0; }
+  .doc .doc-foot .doc-count { order: 1; margin-right: -12px; }
+  .doc .doc-actions { grid-column: 1 / -1; order: 4; }
+}
+@media (max-width: 767px) { .sx .sx-text { margin-top: 4px; } }
+
+/* ---- Phones: hero, quieter and tidier (Apple: one focal point, clear hierarchy, room to tap) ----
+   Only the menu icon stays in the corner; "Dental Clinic" gives its place under the logo to a small
+   rating (stars, Google mark, 147+); the facts read as one light line; the two actions are full,
+   comfortable tap targets of equal width. */
+@media (max-width: 767px) {
+  .m-nav-btn[aria-label="Կապ մեզ հետ"] { display: none; }
+  .clinic-headline span.clinic-headline-sub { visibility: hidden; }
+  .hero-rating-word { display: none; }
+  .clinic-hero-tagline .clinic-hero-rating { position: absolute; top: -8vw; right: 8.5%; left: auto; width: max-content; margin: 0; gap: 4px; font-size: 11px; font-weight: 600; letter-spacing: 0; color: #fff; }
+  .clinic-hero-tagline .clinic-hero-rating span:first-child { font-size: 10px; letter-spacing: .5px; }
+  .clinic-hero-tagline .clinic-hero-rating svg { width: 10px; height: 10px; }
+  .clinic-hero-tagline ul { gap: 10px; font-size: 12px; font-weight: 500; letter-spacing: 0; }
+  .clinic-hero-tagline ul li + li::before { content: "·"; margin-right: 10px; opacity: .7; }
+  .clinic-hero-ctas { width: min(320px, calc(100% - 56px)); gap: 10px; }
+  .clinic-hero-ctas .clinic-hero-cta { max-width: none; min-height: 52px; border-radius: 16px; font-size: 14px; font-weight: 500; }
+  .clinic-hero-ctas .clinic-hero-cta svg { width: 18px; height: 18px; }
+}
+
+/* ---- Phones: hero layout, second pass ----
+   One reference line (the old tagline top, 27% + 44vw) drives everything below the logo, so the
+   pieces keep their spacing on every phone. Top to bottom: logo, rating tucked right under it,
+   then lower down the rotating line, the facts and the two actions as one group. */
+@media (max-width: 767px) {
+  .clinic-hero { --hero-base: calc(27% + 44vw); }
+  .clinic-hero .clinic-hero-tagline { top: calc(var(--hero-base) + 139px); display: flex; flex-direction: column; align-items: center; padding-right: 0; text-align: center; }
+  .clinic-hero .clinic-hero-tagline p.tagline-rotator { order: 1; position: static; margin: 0 0 6px; font-size: 15px; justify-items: center; color: #fff; }
+  .clinic-hero .clinic-hero-tagline ul { order: 2; justify-content: center; margin: 0; }
+  .clinic-hero .clinic-hero-ctas { top: calc(var(--hero-base) + 191px); bottom: auto; }
+  /* The rating wears the headline's own treatment: white with a difference blend over the photo. */
+  .clinic-hero .clinic-hero-tagline .clinic-hero-rating { top: calc(-8vw - 145px); color: #fff; mix-blend-mode: difference; text-shadow: none; }
+  .clinic-hero .clinic-hero-tagline .clinic-hero-rating span:first-child { color: inherit; }
+  /* Address: top right, opposite the menu, with "since 2002" leading. */
+  .clinic-hero .clinic-location { top: calc(18px + env(safe-area-inset-top, 0px)); bottom: auto; left: auto; right: 16px; translate: none; display: flex; flex-direction: column; align-items: flex-end; max-width: 60%; text-align: right; }
+  .clinic-hero .clinic-location small { order: -1; margin: 0 0 6px; }
+}
+
+/* ---- Phones: hero, third pass ----
+   The rating lives directly in the hero (not inside the animated tagline), because Safari only blends
+   an element with what is behind it inside its own composited group. Group of rotating line, facts and
+   buttons moves 17px up; the rotating line starts at the buttons' left edge. */
+.hero-rating-m { display: none; }
+@media (max-width: 767px) {
+  .clinic-hero .clinic-hero-tagline .clinic-hero-rating { display: none; }
+  .clinic-hero .hero-rating-m { position: absolute; z-index: 2; top: calc(var(--hero-base) - 8vw - 6px); right: 8.5%; display: flex; align-items: center; gap: 4px;
+    font-size: 11px; font-weight: 600; line-height: 1.4; color: #fff; mix-blend-mode: difference; pointer-events: none; }
+  .clinic-hero .hero-rating-m span:first-child { font-size: 10px; letter-spacing: .5px; }
+  .clinic-hero .hero-rating-m svg { width: 10px; height: 10px; }
+  .clinic-hero .clinic-hero-tagline { top: calc(var(--hero-base) + 122px); }
+  .clinic-hero .clinic-hero-ctas { top: calc(var(--hero-base) + 174px); }
+  .clinic-hero .clinic-hero-tagline p.tagline-rotator { align-self: flex-start; margin-left: calc((100% - min(320px, 100% - 56px)) / 2); justify-items: start; text-align: left; }
+}
+@media (max-width: 767px) { .clinic-hero .clinic-hero-tagline p.tagline-rotator { align-self: center; margin-left: 0; justify-items: center; text-align: center; } }
+
+/* Phones: the address wears the headline's treatment too (white, difference blend over the photo). */
+@media (max-width: 767px) {
+  .clinic-hero .clinic-location { color: #fff; mix-blend-mode: difference; text-shadow: none; }
+  .clinic-hero .clinic-location > span, .clinic-hero .clinic-location strong, .clinic-hero .clinic-location small { color: inherit; text-shadow: none; }
+}
+
+/* Phones: a touch more air in the hero's lower group (8px inside the text pair, 10px to the buttons),
+   gained by lifting the text so the buttons stay put. */
+@media (max-width: 767px) {
+  .clinic-hero .clinic-hero-tagline { top: calc(var(--hero-base) + 118px); }
+  .clinic-hero .clinic-hero-tagline p.tagline-rotator { margin-bottom: 8px; }
+}
+/* Phones: the hero's lower group (tagline, facts, buttons) sits 20px higher. */
+@media (max-width: 767px) {
+  .clinic-hero .clinic-hero-tagline { top: calc(var(--hero-base) + 98px); }
+  .clinic-hero .clinic-hero-ctas { top: calc(var(--hero-base) + 154px); }
+}
+
+/* Buttons keep our own look: iOS 26 Safari otherwise paints its "liquid glass" over native buttons. */
+button, [type="button"], [type="submit"] { -webkit-appearance: none; appearance: none; }
+
+/* ---- Phones: story frame is one large square ---- */
+@media (max-width: 767px) {
+  .sx .sx-video .sx-still, .sx .sx-video video { aspect-ratio: 1; object-fit: cover; }
+}
+
+/* ---- Phones and small tablets: doctors ---- */
+@media (max-width: 900px) {
+  /* The photo changes sideways: next comes in from the right, back from the left. */
+  .doc-photo { --card-x-from: 110vw; --card-x-to: -110vw; }
+  .doc-photo[data-dir="prev"] { --card-x-from: -110vw; --card-x-to: 110vw; }
+  .doc-card[data-mode="in"] { animation-name: doc-card-in-x; }
+  .doc-card[data-mode="out"] { animation-name: doc-card-out-x; }
+  /* One action, smaller, beside the credentials; the contact button is gone here. */
+  .doc .doc-actions .doc-contact { display: none; }
+  .doc .doc-creds { grid-row: span 2; }
+  .doc .doc-actions { grid-column: 2; order: 4; align-self: end; justify-self: end; }
+  .doc .doc-actions .clinic-hero-cta.doc-book { min-width: 0; min-height: 40px; padding: 8px 12px; gap: 6px; font-size: 11px; }
+  .doc .doc-arrow { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@keyframes doc-card-in-x { from { transform: translate3d(var(--card-x-from), 0, 0); } to { transform: none; } }
+@keyframes doc-card-out-x { from { transform: none; } to { transform: translate3d(var(--card-x-to), 0, 0); } }
+
+/* Doctor cards: the photo is clipped by its own rounded layer, so things placed on the card can
+   straddle its edges and travel with it. */
+.doc-card { overflow: visible; background: none; }
+.doc-card-clip { position: absolute; inset: 0; overflow: hidden; border-radius: 22px; background: #d9d9dc; }
+.doc-card-over { display: none; }
+@media (max-width: 900px) {
+  /* Chips straddle the photo's top edge, the language tag its bottom edge, arrows sit inside the
+     bottom-right corner; all belong to the card, so they move with the photo. */
+  .doc .doc-intro .doc-stats, .doc .doc-creds .doc-langs, .doc .doc-foot .doc-nav { display: none; }
+  .doc-card-over { display: block; position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+  .doc .doc-card-stats { position: absolute; top: 0; left: 0; margin: 0; transform: translateY(-50%); }
+  .doc .doc-card-langs { position: absolute; bottom: 0; left: 0; margin: 0; transform: translateY(50%); }
+  .doc .doc-card-nav { position: absolute; right: 12px; bottom: 12px; display: flex; gap: 12px; pointer-events: auto; }
+  .doc .doc-intro { margin-bottom: 0; }
+  .doc .doc-creds { margin-top: 0; }
+  .doc .doc-foot { margin-top: -14px; margin-right: 0; }
+  .doc .doc-foot .doc-count { margin-right: 0; }
+}
+
+/* ---- Phones: doctors button solid first, top-aligned with the credentials ---- */
+@media (max-width: 900px) {
+  .doc .doc-actions { align-self: start; }
+  .doc .doc-actions .clinic-hero-cta.doc-book { background: var(--hero-ink); border-color: var(--hero-ink); color: #fff; transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease, transform 120ms ease-out; }
+  .doc .doc-actions .clinic-hero-cta.doc-book:active { background: transparent; border-color: rgb(34 35 38 / .3); color: var(--hero-ink); }
+}
+
+/* ---- Phones: services cards are plain outlines, nothing drawn behind them ---- */
+@media (max-width: 767px) {
+  .sky-zone .services-section .service-item, .sky-zone .services-section .service-item:not([data-open="true"]),
+  .sky-zone .services-section .service-item[data-open="true"] {
+    background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .sky-zone .services-section .service-item::before { content: none; }
+}
+
+/* Phones: explicit areas under the photo, so the button starts level with the credentials; the
+   counter keeps its own short row just under the photo's right edge. */
+@media (max-width: 900px) {
+  .doc .doc-grid { grid-template-areas: "intro intro" "photo photo" ". foot" "creds actions"; }
+  .doc .doc-intro { grid-area: intro; }
+  .doc .doc-photo { grid-area: photo; }
+  .doc .doc-foot { grid-area: foot; margin-top: -14px; }
+  .doc .doc-creds { grid-area: creds; margin-top: -16px; }
+  .doc .doc-actions { grid-area: actions; margin-top: -16px; align-self: start; }
+}
+
+/* ---- Phones: lighter downloads ----
+   The services photo is only ever seen as its centre strip on a tall phone screen; phones load that
+   strip alone (same pixels, ~100 KB instead of ~560 KB). */
+@media (max-width: 767px) {
+  .sky-zone .services-section::before { background-image: url("/media/services-bg-phone.webp"); }
+}
+
+/* ---- Phones: comfortable tap and reading sizes found in the QA pass ----
+   Doctor booking button reaches the 44px touch minimum; the story's two buttons read at 13px. */
+@media (max-width: 900px) {
+  .doc .doc-actions .clinic-hero-cta.doc-book { min-height: 44px; }
+}
+@media (max-width: 767px) {
+  .sx .sx-actions .clinic-hero-cta { min-height: 46px; font-size: 13px; }
+}
+@media (max-width: 767px) { .sky-zone .services-section .service-item::before { background-image: none; } }
+
+/* ---- Hero: one plain value line, a quieter contact button, a readable address ---- */
+.clinic-hero-tagline p.hero-value { position: absolute; top: 112px; right: 24px; width: min(420px, 90%); margin: 0; font-size: 15px; font-weight: 400; line-height: 1.4; letter-spacing: 0; text-wrap: balance; }
+.clinic-hero .clinic-hero-ctas .clinic-hero-cta-call, .clinic-hero .clinic-hero-ctas .clinic-hero-cta-call:hover { background: transparent; border-color: #fff; color: #fff; }
+@media (max-width: 767px) {
+  .clinic-hero .clinic-hero-tagline { top: calc(var(--hero-base) + 62px); }
+  .clinic-hero .clinic-hero-tagline p.hero-value { order: 0; position: static; width: min(330px, calc(100% - 40px)); margin: 0 0 10px; font-size: 14px; line-height: 1.35; text-align: center; color: #fff; }
+  .clinic-hero .clinic-hero-ctas { top: calc(var(--hero-base) + 166px); }
+  .clinic-hero .clinic-location { font-size: 12px; }
+}
+
+/* ---- Story: "1/3" step counter on phones (desktop keeps the large serif number) ---- */
+.sx-count { display: none; }
+@media (max-width: 767px) {
+  .sx .sx-step .sx-line:has(.sx-num) { display: block; order: 0; margin-bottom: 6px; }
+  .sx .sx-step .sx-num { display: inline-block; font-family: inherit; font-size: 13px; font-weight: 600; line-height: 1.2; font-style: normal; letter-spacing: .04em; font-variant-numeric: tabular-nums; opacity: .6; }
+  .sx .sx-step .sx-num-big { display: none; }
+  .sx .sx-step .sx-count { display: inline; }
+}
+
+/* ---- Doctors: the photo follows a finger swipe ---- */
+.doc-photo { touch-action: pan-y; }
+
+/* ---- Services: a typical starting price under each description ---- */
+.service-price { margin: 10px 0 0; font-size: 14px; font-weight: 600; letter-spacing: -.01em; font-variant-numeric: tabular-nums; color: var(--foreground); }
+
+/* ---- Reviews: an open quote mark instead of the "(Caption)" label; cards swipe on phones ---- */
+.rv .rv-mark { margin: 0 0 -.15em; font-family: "Instrument Serif", serif; font-size: clamp(64px, 6vw, 96px); line-height: .8; color: rgb(245 245 247 / .55); }
+.rv .rv-quote { touch-action: pan-y; }
+@media (max-width: 767px) { .rv .rv-intro > .rv-mark { margin-top: 40px; } }
+
+/* ---- Booking sheet: the Google rating as its small header line ---- */
+.bk-caption.bk-rating span { color: #fbbc04; }
+
+/* ---- Contact: "open 24/7" line ---- */
+.contact-open { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 14px; padding: 6px 12px; border: 1px solid currentColor; border-radius: 999px; font-size: 13px; font-weight: 600; letter-spacing: .01em; opacity: .85; }
+.contact-open > span { color: #fbbc04; }
+/* Longer opening hours stay on one line, and the pill hugs them (the section caps its paragraphs at 32rem). */
+@media (min-width: 640px) { .contact-content > p.contact-open { white-space: nowrap; max-width: none; } }
+
+/* ---- Services on phones: barely-there black at rest, half black when open ---- */
+@media (max-width: 767px) {
+  .sky-zone .services-section .service-item, .sky-zone .services-section .service-item:not([data-open="true"]) { background: rgb(0 0 0 / .08); }
+  .sky-zone .services-section .service-item[data-open="true"] { background: rgb(0 0 0 / .5); }
+}
+
+/* ---- Story on phones: the title (and its 1/3) sits above the square frame; the rest follows
+   right under it with no empty line in between ---- */
+@media (max-width: 767px) {
+  .sx .sx-grid { row-gap: 0; }
+  .sx .sx-text { margin-top: 0; }
+  .sx .sx-step .sx-line:has(.sx-title), .sx .sx-step .sx-line:has(.sx-num) { position: absolute; left: 0; top: calc(-1 * (var(--sx-frame, 343px) + 24px)); translate: 0 -100%; margin: 0; }
+  .sx .sx-step .sx-line:has(.sx-num) { left: auto; right: 0; }
+  .sx .sx-step .sx-line:has(.sx-title) { right: 64px; }
+}
+
+/* ---- Hero: the value line as quiet small print, not a second headline ---- */
+.clinic-hero-tagline p.hero-value { width: min(340px, 90%); font-size: 13px; font-weight: 400; line-height: 1.5; letter-spacing: .01em; opacity: .72; }
+@media (max-width: 767px) {
+  .clinic-hero .clinic-hero-tagline p.hero-value { width: min(280px, calc(100% - 48px)); margin-bottom: 12px; font-size: 12px; line-height: 1.5; letter-spacing: .01em; opacity: .85; }
+}
+
+/* ---- Hero facts as the story section's solid tags ---- */
+.clinic-hero .clinic-hero-tagline ul { gap: 6px; }
+.clinic-hero .clinic-hero-tagline ul li { padding: 4px 10px; border: 1px solid var(--hero-ink); border-radius: 8px; background: var(--hero-ink); color: #fff; font-size: 11.5px; font-weight: 500; line-height: 1.3; letter-spacing: 0; white-space: nowrap; text-shadow: none; }
+.clinic-hero .clinic-hero-tagline ul li + li::before { content: none; }
+
+/* ---- Hero on phones: the Google stars tuck in right under the wordmark ---- */
+@media (max-width: 767px) {
+  .clinic-hero .hero-rating-m { top: calc(var(--hero-base) - 8vw - 11px); }
+}
+
+/* ---- Story on phones, second pass: step count on the frame's corner, title 13px above the
+   frame, and both buttons under every step ---- */
+.sx-video-count, .sx .sx-actions-m { display: none; }
+@media (max-width: 767px) {
+  .sx .sx-step .sx-line:has(.sx-num), .sx .sx-step .sx-line:has(.sx-actions) { display: none; }
+  .sx .sx-step .sx-line:has(.sx-title) { right: 0; top: calc(-1 * (var(--sx-frame, 343px) + 8px)); }
+  .sx .sx-video { position: relative; }
+  .sx .sx-video-count { display: block; position: absolute; right: 10px; bottom: 10px; padding: 3px 9px; border-radius: 999px; background: rgb(0 0 0 / .45); color: #fff; font-size: 12px; font-weight: 600; line-height: 1.3; letter-spacing: .02em; font-variant-numeric: tabular-nums; pointer-events: none; }
+  .sx .sx-actions-m { display: flex; margin-top: 4px; }
+}
+
+/* ---- Phone hero: a call icon beside the menu; the contact button gives its place to the value line ---- */
+@media (max-width: 767px) {
+  .m-nav { justify-content: flex-start; gap: 10px; }
+  .m-nav .m-nav-btn[aria-label="Կապ մեզ հետ"] { display: grid; }
+  .clinic-hero .clinic-hero-ctas .clinic-hero-cta-call { display: none; }
+  .clinic-hero .clinic-hero-tagline { top: calc(var(--hero-base) + 98px); }
+  .clinic-hero .clinic-hero-ctas { top: calc(var(--hero-base) + 166px); }
+  .clinic-hero .clinic-hero-tagline p.hero-value { position: absolute; top: 132px; left: 50%; translate: -50% 0; margin: 0; }
+}
+
+/* ---- Doctors on phones: the button's bottom lines up with the credentials' last line ---- */
+@media (max-width: 767px) {
+  .doc .doc-actions { margin-top: 0; align-self: end; }
+}
+@media (max-width: 767px) {
+  /* The step text block is only as tall as the longest step, and the whole group (title above the
+     frame included) sits in the middle of the screen. */
+  .sx .sx-steps { height: 130px; }
+  .sx .sx-stage { align-content: center; padding-top: 39px; padding-bottom: calc(100lvh - 100svh); }
+}
+
+/* ---- Hero value line, final: sized by script to its space (see HeroHeader) ----
+   Desktop: one line across the whole screen, below the buttons; a dark copy shows on the light
+   half and a white "difference" copy on the video half, like the wordmark. */
+.hero-statement { display: none; }
+@media (min-width: 768px) {
+  .clinic-hero .clinic-hero-tagline p.hero-value { display: none; }
+  .clinic-hero .hero-statement { display: block; position: absolute; z-index: 2; left: 50%; bottom: calc(4.7% + 167px); translate: -50% 0; width: max-content; margin: 0;
+    font-size: 36px; font-weight: 400; line-height: 1.1; letter-spacing: -.02em; white-space: nowrap; color: var(--hero-ink); pointer-events: none;
+    clip-path: inset(-50% 50% -50% -50%); }
+  .clinic-hero .hero-statement-light { color: #fff; mix-blend-mode: difference; clip-path: inset(-50% -50% -50% 50%); }
+}
+/* Phones: two lines, the longer exactly as wide as the booking button. */
+@media (max-width: 767px) {
+  .clinic-hero .clinic-hero-tagline p.hero-value { width: max-content; white-space: nowrap; font-size: 15px; line-height: 1.4; letter-spacing: 0; opacity: .9; }
+}
+
+/* ---- Story on phones, third pass (Apple spacing: one 14px rhythm between every block) ----
+   Title 14px above the frame, tags 14px under it, buttons 14px under the longest step's sentence.
+   The steps share one grid cell, so the block is exactly as tall as its longest step. Titles pair
+   a sans word with an italic serif phrase, like the results and reviews headings. */
+.sx-title-serif { font: inherit; }
+@media (max-width: 767px) {
+  .sx .sx-steps { display: grid; height: auto; }
+  .sx .sx-step { position: relative; inset: auto; grid-area: 1 / 1; }
+  .sx .sx-step .sx-line:has(.sx-title) { top: calc(-1 * (var(--sx-frame, 251px) + 9.5px)); } /* the line carries 6px of descender room */
+  .sx .sx-actions-m { margin-top: 14px; }
+  .sx .sx-title { font-family: "Noto Sans Armenian Variable", system-ui, sans-serif; font-weight: 400; font-size: 26px; line-height: 1.08; letter-spacing: -.045em; }
+  .sx .sx-title-serif { font-family: "Noto Serif Armenian", serif; font-style: italic; letter-spacing: -.03em; }
+  .sx .sx-stage { padding-top: 42px; }
+}
+@media (max-width: 767px) {
+  /* Every title is two lines (sans word, then the serif phrase), so the group's height and its
+     centring never change between steps; the frame matches the text column's width. */
+  .sx .sx-title { margin: 0; }
+  .sx .sx-title-serif { display: block; }
+  .sx .sx-stage { padding-top: 70px; }
+  .sx .sx-video { margin-inline: auto; }
+}
+
+/* ---- Desktop hero line, sized as supporting copy (Apple type scale): one calm line under the
+   buttons, roughly the width of the wordmark, not the screen. Body-like weight, slight negative
+   tracking for its size, generous line box. ---- */
+@media (min-width: 768px) {
+  .clinic-hero .hero-statement { font-size: clamp(17px, 1.45vw, 24px); line-height: 1.3; letter-spacing: -.01em; font-weight: 400; }
+}
+
+/* Hero rating: only the stars are yellow; "reviews" matches the count and the Google mark. */
+.clinic-hero-rating span.hero-rating-word { color: inherit; }
+
+/* ---- Hero value line, settled: small print on both screens ----
+   Desktop: 13px, one line, on the light half only, ending 24px short of the centre like the
+   tagline above it. Phones: 12px under the booking button. */
+@media (min-width: 768px) {
+  .clinic-hero .hero-statement { left: auto; right: calc(50% + 24px); bottom: auto; translate: none; font-size: 13px; line-height: 1.4; letter-spacing: .01em; clip-path: none; mix-blend-mode: normal; color: var(--hero-ink); }
+}
+@media (max-width: 767px) {
+  .clinic-hero .clinic-hero-tagline p.hero-value { font-size: 12px; line-height: 1.5; letter-spacing: .01em; opacity: .85; }
+}
+
+/* Story on phones: a 4:3 landscape frame instead of the square. */
+@media (max-width: 767px) {
+  .sx .sx-video .sx-still, .sx .sx-video video { aspect-ratio: 4 / 3; }
+}
+
+/* Desktop: a second line on the video half, mirroring the left one from the centre outwards,
+   in plain white over the video. */
+@media (min-width: 768px) {
+  .clinic-hero .hero-statement-right { left: calc(50% + 24px); right: auto; color: #fff; mix-blend-mode: normal; }
+}
+
+/* Services: one quiet line about pricing, in the hero's small-print type and the subtitle's grey. */
+.services-price-note { margin: 8px 0 0; font-size: 13px; font-weight: 400; line-height: 1.4; letter-spacing: .01em; color: rgb(255 255 255 / .82); text-wrap: balance; }
+@media (min-width: 768px) { .services-price-note { white-space: nowrap; } }
+/* The pricing note closes the list, centred under the cards. */
+.services-price-note-below { grid-column: 1 / -1; justify-self: center; width: 100%; margin-top: 12px; text-align: center; }
+/* The reserved room sits below everything, not between the rows. */
+.services-content { align-content: start; }
+/* Same 14px as title → subtitle: the block's row gap (16px phone, 32px PC) plus this margin. */
+.services-content .services-price-note-below { margin-top: calc(14px - 32px); }
+@media (max-width: 767px) { .services-content .services-price-note-below { margin-top: calc(14px - 16px); } }
+
+/* Services, Apple-style even spacing: the pricing note sits as far under the last card (24px past
+   the 16/32px row gap) as the subtitle sits above the first (40px phone, 56px PC). */
+.services-content .services-price-note-below { margin-top: 24px; }
+@media (max-width: 767px) { .services-content .services-price-note-below { margin-top: 24px; } }
+/* PC: the 5:4 photo is made for this section; the layer starts 8% above it (8% zoom instead of
+   the old 30%) so her smile sits just above the pricing note. Card glass reads the same value. */
+@media (min-width: 768px) {
+  .sky-zone .services-section { --svc-bg-lift: .08; }
+  .sky-zone .services-section::before { top: -8%; background-position: 50% 50%; }
+}
+
+/* PC services, new photo: the opening is centred on her face (about 51% across the photo) and is a
+   little narrower than it, so the nearest cards just touch its edges (~16-23px) and never her eyes
+   or smile. Proportions of the 1240px content width, so it scales with the photo. */
+@media (min-width: 1024px) {
+  .services-content .service-list { grid-template-columns: minmax(0, 463fr) minmax(0, 345fr) minmax(0, 432fr); }
+}
+
+/* Services (PC and phone): the bottom is cropped by --svc-crop (set in ServiceAccordion) so the gap
+   under the pricing note matches the gap above the heading; the photo and content keep their positions. */
+.sky-zone .services-section { clip-path: inset(0 0 var(--svc-crop, 0px) 0); margin-bottom: calc(-1 * var(--svc-crop, 0px)); }
+
+/* Booking: the doctor list unfolds under its two buttons. */
+.bk-doctor-list { margin-top: 6px; }
+.bk-chip-chevron { width: 14px; height: 14px; align-self: center; transition: rotate 200ms ease; }
+.bk-chip-chevron[data-open="true"] { rotate: 180deg; }
+
+/* Phone hero: the menu and call icons use the bottom bar's grey glass, with white icons. */
+@media (max-width: 767px) {
+  .m-nav .m-nav-btn { background: rgb(28 28 30 / .72); border-color: rgb(255 255 255 / .12); color: #f5f5f7; }
+  .m-nav .m-nav-btn:active { background: rgb(28 28 30 / .88); }
+}
+
+/* Services photo waits until the section is near (data-bg="on", set in ServiceAccordion). */
+.sky-zone .services-section:not([data-bg="on"])::before,
+.sky-zone .services-section:not([data-bg="on"]) .service-item::before { background-image: none; }
+
+/* Reviews: all quotes share one grid cell (others hidden), so the card height never changes. */
+.rv-text-stack { display: grid; }
+.rv-text-stack > blockquote { grid-area: 1 / 1; }
+.rv-text-stack > .rv-ghost { visibility: hidden; pointer-events: none; }

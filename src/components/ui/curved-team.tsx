@@ -1,9 +1,19 @@
 import { useEffect, useRef } from "react";
-import { BAND_HEIGHT, cardOffset, cardShape, CORNER, DRIFT, FLING_KEEP_PER_SECOND, FRAME, roundedQuadPath } from "@/lib/curved-carousel";
+import {
+  BAND_HEIGHT,
+  cardOffset,
+  cardShape,
+  CORNER,
+  DRIFT,
+  FLING_KEEP_PER_SECOND,
+  FRAME,
+  roundedQuadPath,
+} from "@/lib/curved-carousel";
 import type { TeamMember } from "./team";
 
 /** Largest card box in frame units; media and shade layers are sized to it once, then moved and scaled. */
-const MEDIA_W = 300, MEDIA_H = 400;
+const MEDIA_W = 300,
+  MEDIA_H = 400;
 
 /**
  * Desktop team row: portraits on the inside of a cylinder, drifting right to left.
@@ -13,21 +23,33 @@ const MEDIA_W = 300, MEDIA_H = 400;
 export function CurvedTeam({ members, isSample }: { members: TeamMember[]; isSample: boolean }) {
   const band = useRef<HTMLDivElement>(null);
   // Enough copies that the loop is wider than the screen and never shows a gap.
-  const cards = Array.from({ length: Math.max(12, members.length) }, (_, i) => members[i % members.length]!);
+  const cards = Array.from(
+    { length: Math.max(12, members.length) },
+    (_, i) => members[i % members.length]!,
+  );
 
   useEffect(() => {
     const root = band.current;
     if (!root) return;
     const desktop = window.matchMedia("(min-width: 768px)");
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const els = [...root.querySelectorAll<HTMLElement>(".team-curve-card")].map(card => ({
+    const els = [...root.querySelectorAll<HTMLElement>(".team-curve-card")].map((card) => ({
       card,
       media: card.querySelector<HTMLElement>(".team-curve-media")!,
       shade: card.querySelector<HTMLElement>(".team-curve-shade")!,
       caption: card.querySelector<HTMLElement>(".team-curve-caption")!,
     }));
-    let unit = 1, offset = 0, fling = 0, last = 0, raf = 0, visible = false;
-    let dragging = false, dragX = 0, dragT = 0, dragV = 0, pointerId = -1;
+    let unit = 1,
+      offset = 0,
+      fling = 0,
+      last = 0,
+      raf = 0,
+      visible = false;
+    let dragging = false,
+      dragX = 0,
+      dragT = 0,
+      dragV = 0,
+      pointerId = -1;
 
     const size = () => {
       unit = root.clientWidth / FRAME;
@@ -47,7 +69,11 @@ export function CurvedTeam({ members, isSample }: { members: TeamMember[]; isSam
         if (off) return;
         const [tl, tr, br, bl] = shape.corners;
         card.style.clipPath = `path("${roundedQuadPath(shape.corners, CORNER, unit)}")`;
-        const left = tl.x, top = Math.min(tl.y, tr.y), bottom = Math.max(bl.y, br.y), width = shape.width, height = bottom - top;
+        const left = tl.x,
+          top = Math.min(tl.y, tr.y),
+          bottom = Math.max(bl.y, br.y),
+          width = shape.width,
+          height = bottom - top;
         // Cover-fit the portrait to the card's bounding box with one uniform scale.
         const s = Math.max(width / MEDIA_W, height / MEDIA_H);
         media.style.transform = `translate3d(${(left + width / 2 - (MEDIA_W * s) / 2) * unit}px, ${(top + height / 2 - (MEDIA_H * s) / 2) * unit}px, 0) scale(${s})`;
@@ -69,20 +95,32 @@ export function CurvedTeam({ members, isSample }: { members: TeamMember[]; isSam
       paint();
       raf = requestAnimationFrame(frame);
     };
-    const start = () => { if (!raf && visible && desktop.matches) { last = 0; raf = requestAnimationFrame(frame); } };
+    const start = () => {
+      if (!raf && visible && desktop.matches) {
+        last = 0;
+        raf = requestAnimationFrame(frame);
+      }
+    };
 
     const down = (e: PointerEvent) => {
       if (!desktop.matches) return;
-      dragging = true; pointerId = e.pointerId; dragX = e.clientX; dragT = e.timeStamp; dragV = 0; fling = 0;
+      dragging = true;
+      pointerId = e.pointerId;
+      dragX = e.clientX;
+      dragT = e.timeStamp;
+      dragV = 0;
+      fling = 0;
       root.setPointerCapture(e.pointerId);
       root.dataset["dragging"] = "true";
     };
     const move = (e: PointerEvent) => {
       if (!dragging || e.pointerId !== pointerId) return;
-      const dx = (e.clientX - dragX) / unit, dt = Math.max(1, e.timeStamp - dragT) / 1000;
+      const dx = (e.clientX - dragX) / unit,
+        dt = Math.max(1, e.timeStamp - dragT) / 1000;
       offset += dx;
       dragV = dragV * 0.6 + (dx / dt) * 0.4;
-      dragX = e.clientX; dragT = e.timeStamp;
+      dragX = e.clientX;
+      dragT = e.timeStamp;
       paint();
     };
     const up = (e: PointerEvent) => {
@@ -93,20 +131,34 @@ export function CurvedTeam({ members, isSample }: { members: TeamMember[]; isSam
       delete root.dataset["dragging"];
     };
 
-    const io = new IntersectionObserver(([entry]) => { visible = entry?.isIntersecting ?? false; start(); }, { rootMargin: "200px" });
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        visible = entry?.isIntersecting ?? false;
+        start();
+      },
+      { rootMargin: "200px" },
+    );
     io.observe(root);
-    const ro = new ResizeObserver(() => { size(); paint(); });
+    const ro = new ResizeObserver(() => {
+      size();
+      paint();
+    });
     ro.observe(root);
-    size(); paint();
+    size();
+    paint();
     root.addEventListener("pointerdown", down);
     root.addEventListener("pointermove", move);
     root.addEventListener("pointerup", up);
     root.addEventListener("pointercancel", up);
     desktop.addEventListener("change", start);
     return () => {
-      cancelAnimationFrame(raf); io.disconnect(); ro.disconnect();
-      root.removeEventListener("pointerdown", down); root.removeEventListener("pointermove", move);
-      root.removeEventListener("pointerup", up); root.removeEventListener("pointercancel", up);
+      cancelAnimationFrame(raf);
+      io.disconnect();
+      ro.disconnect();
+      root.removeEventListener("pointerdown", down);
+      root.removeEventListener("pointermove", move);
+      root.removeEventListener("pointerup", up);
+      root.removeEventListener("pointercancel", up);
       desktop.removeEventListener("change", start);
     };
   }, [members]);
@@ -115,9 +167,20 @@ export function CurvedTeam({ members, isSample }: { members: TeamMember[]; isSam
     <div ref={band} className="team-curve" role="group" aria-label="Մասնագետների լուսանկարներ">
       {cards.map((member, i) => (
         <article key={i} className="team-curve-card" aria-hidden={i >= members.length}>
-          <img className="team-curve-media" src={member.photo} srcSet={member.photoSrcSet} sizes="300px" alt={isSample ? `Նմուշային դիմանկար ${(i % members.length) + 1}` : member.name} draggable={false} decoding="async" />
+          <img
+            className="team-curve-media"
+            src={member.photo}
+            srcSet={member.photoSrcSet}
+            sizes="300px"
+            alt={isSample ? `Նմուշային դիմանկար ${(i % members.length) + 1}` : member.name}
+            draggable={false}
+            decoding="async"
+          />
           <div className="team-curve-shade" />
-          <div className="team-curve-caption"><h3>{member.name}</h3><p>{member.specialty}</p></div>
+          <div className="team-curve-caption">
+            <h3>{member.name}</h3>
+            <p>{member.specialty}</p>
+          </div>
         </article>
       ))}
     </div>

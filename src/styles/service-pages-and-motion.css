@@ -1,0 +1,111 @@
+/* ==== Services v2: outlined cards that open their own page ==========================================
+   At rest the cards are only an outline over the photo (no fill, no blur, no glass copy). Pointing at
+   one (or focusing / first tap on touch) fills it light grey with black text and unfolds a small
+   "Տեսնել ավելին". The whole card is the link to that category's page. */
+.sky-zone .services-section .service-list .service-item,
+.sky-zone .services-section .service-list .service-item:not([data-open="true"]) {
+  background: transparent; border: 1px solid rgb(255 255 255 / .6); color: #fff; box-shadow: none;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  transition: background-color 240ms cubic-bezier(.23, 1, .32, 1), border-color 240ms ease, color 200ms ease; }
+.sky-zone .services-section .service-list .service-item::before { content: none; }
+.sky-zone .services-section .service-list .service-item[data-open="true"] { background: #ececec; border-color: #ececec; color: #111214; box-shadow: none; }
+.sky-zone .services-section .service-list .service-item[data-open="true"] .service-chevron { color: #111214; }
+.sky-zone .services-section .service-list .service-item[data-open="true"] .service-trigger > span { text-shadow: none; }
+.service-card { display: block; color: inherit; text-decoration: none; border-radius: inherit; outline: none; }
+.service-card:focus-visible { box-shadow: 0 0 0 3px rgb(255 255 255 / .7); }
+h3.service-trigger { margin: 0; }
+.service-more { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 500; letter-spacing: 0; color: #2c2d31; }
+.service-more svg { width: 14px; height: 14px; }
+.sky-zone .services-section .service-list .service-panel-content { padding-top: 0; }
+
+/* ==== Service category page ========================================================================= */
+/* On the dark moving mesh (DarkBackdrop), like the results and reviews sections. */
+.svc-page-section { position: relative; min-height: 100svh; padding: 28px clamp(20px, 5vw, 64px) 96px; color: #f5f5f7; }
+.svc-page-section .clinic-section-title { color: #f5f5f7; }
+.svc-page-nav { display: flex; align-items: center; justify-content: space-between; max-width: 1100px; margin: 0 auto; }
+.svc-page-count { font-size: 14px; font-weight: 500; letter-spacing: .02em; color: rgb(255 255 255 / .8); font-variant-numeric: tabular-nums; }
+.svc-pill { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border: 1px solid rgb(255 255 255 / .6); border-radius: 999px; background: transparent; color: #fff; font-size: 14px; font-weight: 500; text-decoration: none; cursor: pointer;
+  transition: background-color 220ms cubic-bezier(.23, 1, .32, 1), color 180ms ease, border-color 220ms ease, transform 120ms ease-out; }
+.svc-pill svg { width: 16px; height: 16px; flex: none; }
+.svc-pill:active { transform: scale(.97); }
+.svc-pill-solid { background: #fff; border-color: #fff; color: #111214; }
+.svc-pill-small { min-height: 38px; padding: 0 14px; font-size: 13px; }
+@media (hover: hover) and (pointer: fine) { .svc-pill:hover, .svc-row:hover { background: #ececec; border-color: #ececec; color: #111214; text-shadow: none; } }
+.svc-page-content { max-width: 760px; margin: clamp(40px, 8vh, 88px) auto 0; }
+.svc-page-content .services-heading { text-align: center; }
+.svc-page-content .services-heading > p { max-width: 34em; margin: 14px auto 0; color: rgb(255 255 255 / .82); }
+.svc-rows { display: grid; gap: 10px; margin: 36px 0 0; padding: 0; list-style: none; }
+.svc-row { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 18px 26px; border: 1px solid rgb(255 255 255 / .55); border-radius: 999px; color: #fff; text-shadow: 0 1px 10px rgb(0 0 0 / .35);
+  transition: background-color 220ms cubic-bezier(.23, 1, .32, 1), color 180ms ease, border-color 220ms ease; }
+.svc-row-name { font-size: 1.0625rem; font-weight: 500; letter-spacing: -.01em; line-height: 1.35; }
+.svc-row-price { font-size: 1.0625rem; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.svc-page-note { margin-top: 24px; text-align: center; }
+.svc-page-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 28px; }
+.svc-page-others { margin-top: 64px; text-align: center; }
+.svc-page-others > p { margin: 0 0 14px; font-size: 13px; font-weight: 500; color: rgb(255 255 255 / .75); }
+.svc-page-others ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0; padding: 0; list-style: none; }
+@media (max-width: 767px) {
+  .svc-page-section { min-height: 100lvh; padding: 20px 16px 72px; }
+  .svc-row { padding: 14px 18px; border-radius: 22px; gap: 14px; }
+  .svc-row-name, .svc-row-price { font-size: 14px; }
+  .svc-page-actions .svc-pill { flex: 1 1 0; justify-content: center; padding: 0 12px; white-space: nowrap; font-size: 13px; }
+}
+
+/* ==== Page changes: the old page settles back and fades, the new one rises in (site curve) ===== */
+::view-transition-old(root) { animation: vt-out 280ms cubic-bezier(.4, 0, 1, 1) both; }
+::view-transition-new(root) { animation: vt-in 640ms cubic-bezier(.16, 1, .3, 1) both; }
+@keyframes vt-out { to { opacity: 0; transform: scale(.985); } }
+@keyframes vt-in { from { opacity: 0; transform: translate3d(0, 28px, 0) scale(1.01); } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+}
+
+/* Phones: full-height sections, so the page itself (not a colour) is what sits behind Safari's bars. */
+@media (max-width: 767px) {
+  .clinic-hero { height: 100lvh; max-height: none; }
+  .doc { min-height: 100lvh; }
+  /* Services have no photo here: they share the moving dark mesh of results and reviews. */
+  .sky-zone { background: none; }
+  .sky-zone .services-section::before, .sky-zone .services-section::after { content: none; }
+}
+
+/* Story: the footage is marked as a sample, like the result photos. */
+.sx .sx-video { position: relative; }
+.sx-sample { position: absolute; z-index: 2; top: 17px; right: 17px; padding: 3px 8px; border-radius: 7px;
+  background: rgb(255 255 255 / .82); color: #222326; font-size: 10.5px; font-weight: 500; line-height: 1.3; pointer-events: none; }
+
+/* Phones: the mesh melts into the FAQ's own dark tone, with no line where they meet. */
+@media (max-width: 767px) {
+  main > .dark-backdrop::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; z-index: -1; height: 240px;
+    background: linear-gradient(rgb(14 14 16 / 0), #0e0e10 88%); pointer-events: none; }
+  .faq-section .faq-content { border-top: 0; }
+}
+
+/* ---- Story progress line -------------------------------------------------------------------
+   One hairline at the left of the story, centred on the frame and text, that fills 1:1 with the
+   scroll (set per frame in StorySequence). It sits inside .sx-video, just off its left edge, so it
+   follows the frame as it reshapes and rises in and lifts away with the rest of the section. Pure wayfinding: it never takes input. */
+.sx-rail { position: absolute; z-index: 2; top: 50%; translate: 0 -50%; left: -22px;
+  width: 2px; height: clamp(180px, 28vh, 260px); border-radius: 999px; overflow: hidden;
+  background: rgb(34 35 38 / .16); pointer-events: none; }
+.sx-rail-fill { position: absolute; inset: 0; border-radius: inherit; background: var(--hero-ink);
+  transform: scaleY(0); transform-origin: top; will-change: transform; }
+/* Phones: centred in the 28px gutter left of the frame. */
+@media (max-width: 767px) { .sx-rail { left: -15px; height: 70%; } }
+/* Phones: a hairline-thin frame (4px) with concentric corners (12px outer = 8px inner + 4px), and
+   the frame itself 16px narrower than before, so the video sits in a little more air. */
+@media (max-width: 767px) {
+  .sx .sx-video { padding: 4px; }
+  .sx .sx-video video, .sx .sx-video .sx-still { border-radius: 8px; clip-path: inset(0 round 8px); }
+}
+/* Phones: the title, text, tags and buttons take the frame's width, so they share its left edge. */
+@media (max-width: 767px) { .sx .sx-text { width: var(--sx-fw, 100%); max-width: 100%; justify-self: center; } }
+/* Tag rows are not cut by the line's straight mask: each tag is clipped by its own rounded
+   shape instead (clip-path set per frame in StorySequence). */
+.sx .sx-line:has(.sx-tags) { overflow: visible; }
+/* Title and description move one visual line at a time (StorySequence groups their words by
+   row): the block itself stays put and unmasked, its words carry the motion and the mask. */
+.sx .sx-line:has(.sx-w) { overflow: visible; }
+.sx .sx-line:has(.sx-w) > * { transform: none !important; }
+.sx-w { display: inline-block; transform-origin: 50% 100%; }
+.sx-step:not(:first-child) .sx-w { clip-path: inset(0 0 100% 0); }

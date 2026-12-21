@@ -3,7 +3,12 @@ export function nextStoryStage(stage: number, direction: number): number | null 
   return next >= 0 && next <= 2 ? next : null;
 }
 
-export function storyEntryStage(previousY: number, nextY: number, start: number, end: number): 0 | 2 | null {
+export function storyEntryStage(
+  previousY: number,
+  nextY: number,
+  start: number,
+  end: number,
+): 0 | 2 | null {
   if (previousY < start && nextY >= start) return 0;
   if (previousY > end && nextY <= end) return 2;
   return null;
@@ -21,6 +26,12 @@ export class StoryGestureGate {
   }
 }
 
-export function storyGestureBusy(now: number, moving: boolean, landed: boolean, busyUntil: number, phone: boolean): boolean {
+export function storyGestureBusy(
+  now: number,
+  moving: boolean,
+  landed: boolean,
+  busyUntil: number,
+  phone: boolean,
+): boolean {
   return moving || now < busyUntil || (!landed && (phone || now < busyUntil + 1200));
 }

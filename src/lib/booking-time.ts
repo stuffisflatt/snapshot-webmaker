@@ -23,23 +23,43 @@ const toMinutes = (hhmm: string) => {
 
 /** Weekday (0 = Sunday) and minutes since midnight at `now` in time zone `tz`. */
 export function localTime(now: Date, tz: string): { day: number; minutes: number } {
-  const parts = new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(now);
-  const get = (type: string) => parts.find(p => p.type === type)?.value ?? "";
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: tz,
+    weekday: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(now);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
   const day = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(get("weekday"));
-  return { day: Math.max(0, day), minutes: (Number(get("hour")) % 24) * 60 + Number(get("minute")) };
+  return {
+    day: Math.max(0, day),
+    minutes: (Number(get("hour")) % 24) * 60 + Number(get("minute")),
+  };
 }
 
-export function replyTiming(now: Date, hours: WeekHours | undefined, tz: string, responseMinutes: number): ReplyTiming {
-  if (!hours || !WEEKDAYS.some(d => hours[d])) return { kind: "unknown" };
+export function replyTiming(
+  now: Date,
+  hours: WeekHours | undefined,
+  tz: string,
+  responseMinutes: number,
+): ReplyTiming {
+  if (!hours || !WEEKDAYS.some((d) => hours[d])) return { kind: "unknown" };
   const { day, minutes } = localTime(now, tz);
   const today = hours[WEEKDAYS[day]!];
-  if (today && minutes >= toMinutes(today[0]) && minutes + responseMinutes <= toMinutes(today[1])) return { kind: "soon" };
+  if (today && minutes >= toMinutes(today[0]) && minutes + responseMinutes <= toMinutes(today[1]))
+    return { kind: "soon" };
   for (let i = 0; i <= 7; i++) {
     const d = (day + i) % 7;
     const h = hours[WEEKDAYS[d]!];
     if (!h) continue;
     if (i === 0 && minutes >= toMinutes(h[0])) continue; // already opened today (and closing soon)
-    return { kind: "later", when: i === 0 ? "today" : i === 1 ? "tomorrow" : "weekday", weekday: d, time: h[0] };
+    return {
+      kind: "later",
+      when: i === 0 ? "today" : i === 1 ? "tomorrow" : "weekday",
+      weekday: d,
+      time: h[0],
+    };
   }
   return { kind: "unknown" };
 }
@@ -57,12 +77,15 @@ export function hoursLine(hours: WeekHours | undefined, shortDays: readonly stri
     if (last && last.span === span && order.indexOf(last.to) === order.indexOf(d) - 1) last.to = d;
     else groups.push({ from: d, to: d, span });
   }
-  return groups.map(g => `${shortDays[g.from]}${g.to !== g.from ? `–${shortDays[g.to]}` : ""} ${g.span}`).join(", ");
+  return groups
+    .map((g) => `${shortDays[g.from]}${g.to !== g.from ? `–${shortDays[g.to]}` : ""} ${g.span}`)
+    .join(", ");
 }
 
 export type CallWindow = { offset: number; weekday: number; start: string; end: string };
 
-const hhmmOf = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+const hhmmOf = (m: number) =>
+  `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 
 /**
  * Times the clinic can call back before the visit, in the clinic's own clock. Each open day is cut
@@ -72,8 +95,20 @@ const hhmmOf = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${
  * `untilOffset` is the visit day, counted in days from today.
  */
 export function callbackWindows(
-  now: Date, hours: WeekHours | undefined, tz: string,
-  { untilOffset, untilMinutes, leadMinutes = 30, splits = [720, 900] }: { untilOffset: number; untilMinutes?: number | undefined; leadMinutes?: number; splits?: number[] },
+  now: Date,
+  hours: WeekHours | undefined,
+  tz: string,
+  {
+    untilOffset,
+    untilMinutes,
+    leadMinutes = 30,
+    splits = [720, 900],
+  }: {
+    untilOffset: number;
+    untilMinutes?: number | undefined;
+    leadMinutes?: number;
+    splits?: number[];
+  },
 ): CallWindow[] {
   if (!hours) return [];
   const out: CallWindow[] = [];
@@ -82,13 +117,16 @@ export function callbackWindows(
     const day = localTime(new Date(now.getTime() + i * 86_400_000), tz).day;
     const h = hours[WEEKDAYS[day]!];
     if (!h) continue;
-    const open = toMinutes(h[0]), close = toMinutes(h[1]);
-    const cuts = [open, ...splits.filter(s => s > open && s < close), close];
+    const open = toMinutes(h[0]),
+      close = toMinutes(h[1]);
+    const cuts = [open, ...splits.filter((s) => s > open && s < close), close];
     for (let k = 0; k < cuts.length - 1; k++) {
-      let start = cuts[k]!, end = cuts[k + 1]!;
+      let start = cuts[k]!,
+        end = cuts[k + 1]!;
       if (i === 0) start = Math.max(start, Math.ceil((nowMin + leadMinutes) / 30) * 30);
       if (i === untilOffset && untilMinutes !== undefined) end = Math.min(end, untilMinutes);
-      if (end - start >= 60) out.push({ offset: i, weekday: day, start: hhmmOf(start), end: hhmmOf(end) });
+      if (end - start >= 60)
+        out.push({ offset: i, weekday: day, start: hhmmOf(start), end: hhmmOf(end) });
     }
   }
   return out;

@@ -39,7 +39,8 @@ export const S = {
   // Step 3: confirmation
   received_title: "Ձեր հայտը ստացվեց", //               "We got your request"
   check_app_title: "Ստուգեք Ձեր {app}-ը", //              "Check your {app}"
-  check_app_note: "Ձեր հայտն ընդունված է։ {app}-ում մեր մասնագետը կգրի Ձեզ {number} համարին՝ հաստատելու այցի օրն ու ժամը։ Եթե ուզում եք ինչ-որ բան փոխել, պարզապես պատասխանեք նրան։",
+  check_app_note:
+    "Ձեր հայտն ընդունված է։ {app}-ում մեր մասնագետը կգրի Ձեզ {number} համարին՝ հաստատելու այցի օրն ու ժամը։ Եթե ուզում եք ինչ-որ բան փոխել, պարզապես պատասխանեք նրան։",
   //  "Your request is accepted. In {app} our staff will write to you at {number} to confirm the day and time of the visit. To change anything, just reply."
   error_day: "Ընտրեք օրը", //                              "Choose a day"
   summary_label: "Ձեր ընտրությունը", //                    "Your choice"
@@ -60,22 +61,27 @@ export const S = {
 
   // Fallback: the request could not be sent
   fallback_title: "Հաստատեք գրանցումը", //              "Confirm your booking" (the request could not be sent)
-  choose_named: "Հարգելի {name}, ընտրեք Ձեզ հարմար տարբերակը՝ գրանցումը հաստատելու համար, և մենք կկապվենք Ձեզ հետ։", // "{name}, pick the way that suits you…"
-  msg_perks: "Ստացեք գրանցման հաստատումն ու այցից առաջ հիշեցումները Viber-ով կամ WhatsApp-ով՝ արագ, ավտոմատ, 24/7։", // "Get the booking confirmation and reminders before the visit on Viber or WhatsApp: fast, automatic, 24/7."
+  choose_named:
+    "Հարգելի {name}, ընտրեք Ձեզ հարմար տարբերակը՝ գրանցումը հաստատելու համար, և մենք կկապվենք Ձեզ հետ։", // "{name}, pick the way that suits you…"
+  msg_perks:
+    "Ստացեք գրանցման հաստատումն ու այցից առաջ հիշեցումները Viber-ով կամ WhatsApp-ով՝ արագ, ավտոմատ, 24/7։", // "Get the booking confirmation and reminders before the visit on Viber or WhatsApp: fast, automatic, 24/7."
   options_title: "Գրանցման հաստատման տարբերակներ", //   "Ways to confirm your booking"
   option_1: "Տարբերակ 1", //                              "Option 1"
   option_2: "Տարբերակ 2", //                              "Option 2"
   callback_title: "Ե՞րբ զանգահարենք Ձեզ", //              "When should we call you?"
   callback_note: "Կզանգենք մինչև Ձեր այցը՝ այն հաստատելու համար։ Ընտրեք Ձեզ հարմար ժամը։", // "We'll call before your visit to confirm it. Pick a time that suits you."
   callback_suggested: "Ձեզ հարմար ժամը զանգի համար", //   "A good time for you to take the call"
-  callback_one: "Ձեր այցին քիչ ժամանակ է մնացել, ուստի կա միայն այս ժամը։ Կփորձենք կապվել Ձեզ հետ հնարավորինս շուտ։", // "Little time is left before your visit, so there is only this time. We'll try to reach you as soon as we can."
-  callback_few: "Ձեր այցին քիչ ժամանակ է մնացել, ուստի հնարավոր է՝ չկարողանանք զանգել հենց ընտրած ժամին։ Կփորձենք կապվել հնարավորինս շուտ։", // "Little time is left before your visit, so we may not manage to call at exactly the chosen time. We'll try to reach you as soon as we can."
+  callback_one:
+    "Ձեր այցին քիչ ժամանակ է մնացել, ուստի կա միայն այս ժամը։ Կփորձենք կապվել Ձեզ հետ հնարավորինս շուտ։", // "Little time is left before your visit, so there is only this time. We'll try to reach you as soon as we can."
+  callback_few:
+    "Ձեր այցին քիչ ժամանակ է մնացել, ուստի հնարավոր է՝ չկարողանանք զանգել հենց ընտրած ժամին։ Կփորձենք կապվել հնարավորինս շուտ։", // "Little time is left before your visit, so we may not manage to call at exactly the chosen time. We'll try to reach you as soon as we can."
   callback_more: "Այլ ժամեր", //                          "Other times"
   callback_asap: "Հնարավորինս շուտ", //                   "As soon as possible"
   callback_confirm: "Հաստատել", //                        "Confirm"
   callback_done: "Կզանգահարենք Ձեզ {when}՝ {start}–{end} միջակայքում։", // "We'll call you {when} between {start} and {end}."
   done_call_title: "Կզանգահարենք Ձեզ", //                  "We'll call you"
-  fallback_text: "Ընտրեք Ձեզ հարմար տարբերակը՝ գրանցումը հաստատելու համար, և մենք կկապվենք Ձեզ հետ։", // "Pick the way that suits you to confirm the booking, and we'll get in touch."
+  fallback_text:
+    "Ընտրեք Ձեզ հարմար տարբերակը՝ գրանցումը հաստատելու համար, և մենք կկապվենք Ձեզ հետ։", // "Pick the way that suits you to confirm the booking, and we'll get in touch."
   retry: "Փորձել կրկին", //                             "Try again"
   confirm_call: "Զանգով հաստատում", //                   "Confirm by phone call"
   confirm_app: "{app} հաստատում", //                      "Confirm by {app}"
@@ -108,8 +114,18 @@ export const S = {
 
 /** Weekday names, Sunday first: short for the hours line, full for "we'll call you on Monday". */
 export const DAYS_SHORT = ["Կիր", "Երկ", "Երք", "Չրք", "Հնգ", "Ուրբ", "Շբթ"] as const; // DRAFT
-export const DAYS_FULL = ["կիրակի", "երկուշաբթի", "երեքշաբթի", "չորեքշաբթի", "հինգշաբթի", "ուրբաթ", "շաբաթ"] as const; // DRAFT
+export const DAYS_FULL = [
+  "կիրակի",
+  "երկուշաբթի",
+  "երեքշաբթի",
+  "չորեքշաբթի",
+  "հինգշաբթի",
+  "ուրբաթ",
+  "շաբաթ",
+] as const; // DRAFT
 
 /** Fills {key} placeholders. */
 export const fmt = (template: string, values: Record<string, string | number>) =>
-  template.replace(/\{(\w+)\}/g, (match, key: string) => (key in values ? String(values[key]) : match));
+  template.replace(/\{(\w+)\}/g, (match, key: string) =>
+    key in values ? String(values[key]) : match,
+  );

@@ -1,24 +1,14 @@
-# Snapshot Exact Webmaker
+# Alphastom
 
-Implement exactly the screenshot and nothing else
+Standalone TanStack Start application using React, Vite, Tailwind and Nitro. Use Node 24 and Bun.
 
-This project was built with [Lovable](https://lovable.dev).
+1. Run `bun install --frozen-lockfile`.
+2. Run `bun run dev` for local development.
+3. Run `bun run test`, `bunx tsc --noEmit` and `bun run lint`.
+4. Run `bun run build`, then `npm start` for the Node production server. Vercel uses vercel.json.
 
-## Build with Lovable
+Preview is the default. Booking submissions are disabled, the API returns 503 and no booking records are written to disk. Phone and external contact links remain active. Use synthetic information for testing.
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/7e074310-e4ab-4f3f-8e35-c11a9713be4d).
+Set VITE_SITE_URL to the final HTTPS origin before building for canonical and social preview URLs. Verify clinic hours, prices, ratings, contact links and rights to all sample media. Only verified reviews should have the sample flag removed in src/clinics/alphastom.json.
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
-
-## Development
-
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
-
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
-```
+For a future live deployment, configure a server-side LEAD_FORWARD_URL or TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID, then explicitly set VITE_BOOKING_ENABLED=true at build time. Leave VITE_LEAD_WEBHOOK_URL unset to use the same-origin API. The optional front desk mirror requires both VITE_FRONT_DESK_URL and VITE_FRONT_DESK_PUBLIC_KEY. All VITE_ settings are public. Never place secrets there. Verify delivery, access controls and duplicate handling in staging before launch.

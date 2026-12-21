@@ -3,7 +3,8 @@ import { setSmoothScrollPaused } from "@/components/SmoothScroll";
 
 /** How long a sheet takes to leave; it must match the CSS exit animation. */
 const EXIT_MS = 260;
-const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])';
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])';
 
 /**
  * The shared life cycle of the frosted sheets (booking, contact, menu): while open it locks page
@@ -18,7 +19,10 @@ export function useSheet(open: boolean, onClosed: () => void) {
   const closedRef = useRef(onClosed);
   closedRef.current = onClosed;
 
-  const reopen = useCallback(() => { window.clearTimeout(timer.current); setClosing(false); }, []);
+  const reopen = useCallback(() => {
+    window.clearTimeout(timer.current);
+    setClosing(false);
+  }, []);
 
   const close = useCallback((then?: () => void) => {
     window.clearTimeout(timer.current);
@@ -28,7 +32,10 @@ export function useSheet(open: boolean, onClosed: () => void) {
       // Two frames: React commits the close and the open effect's cleanup unlocks the page first.
       if (then) requestAnimationFrame(() => requestAnimationFrame(then));
     };
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { finish(); return; }
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      finish();
+      return;
+    }
     setClosing(true);
     timer.current = window.setTimeout(finish, EXIT_MS);
   }, []);
@@ -46,16 +53,30 @@ export function useSheet(open: boolean, onClosed: () => void) {
     if (scrollbar > 0) root.style.paddingRight = `${scrollbar}px`;
     root.style.overflow = "hidden";
     setSmoothScrollPaused(true);
-    const focus = window.setTimeout(() => ref.current?.querySelector<HTMLElement>(".bk-close")?.focus(), 60);
+    const focus = window.setTimeout(
+      () => ref.current?.querySelector<HTMLElement>(".bk-close")?.focus(),
+      60,
+    );
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") { close(); return; }
+      if (e.key === "Escape") {
+        close();
+        return;
+      }
       if (e.key !== "Tab" || !ref.current) return;
-      const items = [...ref.current.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(el => el.offsetParent !== null);
+      const items = [...ref.current.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
+        (el) => el.offsetParent !== null,
+      );
       if (!items.length) return;
-      const first = items[0]!, last = items[items.length - 1]!;
+      const first = items[0]!,
+        last = items[items.length - 1]!;
       const inside = ref.current.contains(document.activeElement);
-      if (e.shiftKey && (document.activeElement === first || !inside)) { e.preventDefault(); last.focus(); }
-      else if (!e.shiftKey && (document.activeElement === last || !inside)) { e.preventDefault(); first.focus(); }
+      if (e.shiftKey && (document.activeElement === first || !inside)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (document.activeElement === last || !inside)) {
+        e.preventDefault();
+        first.focus();
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => {

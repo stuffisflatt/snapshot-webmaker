@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { nextStoryStage, storyEntryStage, StoryGestureGate, storyGestureBusy } from "./story-gesture";
+import {
+  nextStoryStage,
+  storyEntryStage,
+  StoryGestureGate,
+  storyGestureBusy,
+} from "./story-gesture";
 
 describe("one-stage scroll gestures", () => {
   it("recovers desktop controls if a decoded frame arrives late, without changing phone gating", () => {
@@ -32,7 +37,13 @@ describe("one-stage scroll gestures", () => {
     expect(storyEntryStage(1141, 1140, 900, 1140)).toBe(2);
   });
   it("keeps scrolling outside the section and outward exits natural", () => {
-    for (const [before, after] of [[100, 300], [1500, 3000], [900, 100], [1140, 4000], [950, 1050]] as const) {
+    for (const [before, after] of [
+      [100, 300],
+      [1500, 3000],
+      [900, 100],
+      [1140, 4000],
+      [950, 1050],
+    ] as const) {
       expect(storyEntryStage(before, after, 900, 1140)).toBeNull();
     }
   });

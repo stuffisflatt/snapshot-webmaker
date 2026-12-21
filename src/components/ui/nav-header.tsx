@@ -12,8 +12,10 @@ const LINKS = [
   { href: "#faq", label: "Հարցեր" },
 ];
 
-const TAB_CLASS = "relative z-10 block cursor-pointer text-center text-[8px] font-medium normal-case text-white mix-blend-difference md:text-[10px] md:uppercase";
-const LABEL_CLASS = "block w-full cursor-pointer whitespace-nowrap py-1 leading-4 text-inherit no-underline hover:no-underline";
+const TAB_CLASS =
+  "relative z-10 block cursor-pointer text-center text-[8px] font-medium normal-case text-white mix-blend-difference md:text-[10px] md:uppercase";
+const LABEL_CLASS =
+  "block w-full cursor-pointer whitespace-nowrap py-1 leading-4 text-inherit no-underline hover:no-underline";
 
 const measure = (tab: HTMLLIElement): CursorPosition => ({
   width: tab.getBoundingClientRect().width,
@@ -37,16 +39,19 @@ function NavHeader({ onBook }: { onBook: () => void }) {
 
   return (
     <header className="site-nav" onMouseLeave={goHome}>
-      <ul
-        className="relative isolate mx-auto grid w-[355px] grid-cols-5 border-2 border-transparent md:w-[min(1155px,calc(100vw-32px))] md:p-1"
-      >
+      <ul className="relative isolate mx-auto grid w-[355px] grid-cols-5 border-2 border-transparent md:w-[min(1155px,calc(100vw-32px))] md:p-1">
         {LINKS.map((link) => (
           <Tab key={link.href} href={link.href} setPosition={setPosition} onBlur={goHome}>
             {link.label}
           </Tab>
         ))}
         <li ref={bookTab} onMouseEnter={goHome} className={`${TAB_CLASS} nav-book`}>
-          <button type="button" onClick={onBook} onFocus={goHome} className={`${LABEL_CLASS} md:uppercase`}>
+          <button
+            type="button"
+            onClick={onBook}
+            onFocus={goHome}
+            className={`${LABEL_CLASS} md:uppercase`}
+          >
             Ամրագրել այցը
           </button>
         </li>

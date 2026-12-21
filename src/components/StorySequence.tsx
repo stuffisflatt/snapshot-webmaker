@@ -6,18 +6,52 @@ import { SwapText } from "@/components/HeroHeader";
 import { CLINIC, CONFIG } from "@/lib/clinic";
 import { storyScrollDelta } from "@/lib/story-scroll";
 import { STORY_VIDEO_FRAMES, storyFrameIndex, storyFrameSrc } from "@/lib/story-timeline";
-import { activeStep, CORNER, frameTab, photoRise, railProgress, sceneProgress, stepLine, textProgress, videoFrame } from "@/lib/story-motion";
+import {
+  activeStep,
+  CORNER,
+  frameTab,
+  photoRise,
+  railProgress,
+  sceneProgress,
+  stepLine,
+  textProgress,
+  videoFrame,
+} from "@/lib/story-motion";
 
 // The three steps and the clinic photos come from the clinic config.
-const STEPS = CONFIG.story.steps.map(s => ({ t: s.title, serif: s.serif, d: s.text, tags: s.tags }));
+const STEPS = CONFIG.story.steps.map((s) => ({
+  t: s.title,
+  serif: s.serif,
+  d: s.text,
+  tags: s.tags,
+}));
 const PHOTOS = CONFIG.story.photos;
 
 /** Text as words, each its own box, so the script can move every visual line on its own. */
-const words = (text: string) => text.split(/(\s+)/).map((w, i) => w.trim() ? <span key={i} className="sx-w">{w}</span> : w);
+const words = (text: string) =>
+  text.split(/(\s+)/).map((w, i) =>
+    w.trim() ? (
+      <span key={i} className="sx-w">
+        {w}
+      </span>
+    ) : (
+      w
+    ),
+  );
 
 // The scrubbed video is encoded with a keyframe every few frames so any scroll
 // position decodes at once. Phones get a narrower crop of the same footage.
-export function StoryScroll({ videoSrc, phoneVideoSrc, posterSrc, onBook }: { videoSrc?: string; phoneVideoSrc?: string; posterSrc?: string; onBook: () => void }) {
+export function StoryScroll({
+  videoSrc,
+  phoneVideoSrc,
+  posterSrc,
+  onBook,
+}: {
+  videoSrc?: string;
+  phoneVideoSrc?: string;
+  posterSrc?: string;
+  onBook: () => void;
+}) {
   const ref = useRef<HTMLElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [step, setStep] = useState(0);
@@ -29,35 +63,66 @@ export function StoryScroll({ videoSrc, phoneVideoSrc, posterSrc, onBook }: { vi
   const frameRef = useRef<HTMLImageElement>(null);
   const framesRef = useRef<HTMLImageElement[]>([]);
   const readyRef = useRef<boolean[]>([]);
-  useEffect(() => { setStills(window.matchMedia("(pointer: coarse)").matches); }, []);
+  const [reduceMotion, setReduceMotion] = useState(false);
+  useEffect(() => {
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => {
+      setReduceMotion(motion.matches);
+      setStills(motion.matches || window.matchMedia("(pointer: coarse)").matches);
+    };
+    sync();
+    motion.addEventListener("change", sync);
+    return () => motion.removeEventListener("change", sync);
+  }, []);
   const src = phone && phoneVideoSrc ? phoneVideoSrc : videoSrc;
   useEffect(() => {
     const media = window.matchMedia("(max-width: 767px)");
     const sync = () => setPhone(media.matches);
-    sync(); media.addEventListener("change", sync);
+    sync();
+    media.addEventListener("change", sync);
     return () => media.removeEventListener("change", sync);
   }, []);
   // Download the whole file before scrubbing: seeking inside a blob never waits
-  // on a network range request. Starts about a screen and a half before the section.
+  // on a network range request. Start when the story approaches the viewport.
   useEffect(() => {
     const section = ref.current;
     // Touch screens show stills: never download the clip there (checked directly, as the stills
     // flag is only set after the first render).
-    if (!src || !section || stills || window.matchMedia("(pointer: coarse)").matches) return;
-    let url: string | undefined, cancelled = false;
+    if (
+      !src ||
+      !section ||
+      stills ||
+      window.matchMedia("(pointer: coarse), (prefers-reduced-motion: reduce)").matches
+    )
+      return;
+    let url: string | undefined,
+      cancelled = false;
     const controller = new AbortController();
-    const observer = new IntersectionObserver(entries => {
-      if (!entries[0]?.isIntersecting) return;
-      observer.disconnect();
-      fetch(src, { signal: controller.signal }).then(r => r.blob()).then(blob => {
-        if (cancelled) return;
-        url = URL.createObjectURL(blob);
-        setBlobSrc(url);
-      }).catch(() => { if (!cancelled) setBlobSrc(src); });
-    }, { rootMargin: "150% 0px" });
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries[0]?.isIntersecting) return;
+        observer.disconnect();
+        fetch(src, { signal: controller.signal })
+          .then((r) => {
+            if (!r.ok) throw new Error("Story unavailable");
+            return r.blob();
+          })
+          .then((blob) => {
+            if (cancelled) return;
+            url = URL.createObjectURL(blob);
+            setBlobSrc(url);
+          })
+          .catch(() => {
+            if (!cancelled) setBlobSrc(src);
+          });
+      },
+      { rootMargin: "0px 0px 50px" },
+    );
     observer.observe(section);
     return () => {
-      cancelled = true; observer.disconnect(); controller.abort();
+      cancelled = true;
+      observer.disconnect();
+      controller.abort();
       if (url) URL.revokeObjectURL(url);
       setBlobSrc(undefined);
     };
@@ -69,23 +134,52 @@ export function StoryScroll({ videoSrc, phoneVideoSrc, posterSrc, onBook }: { vi
     const section = ref.current;
     if (!stills || !section) return;
     let cancelled = false;
-    const load = () => {
-      for (let i = 0; i < STORY_VIDEO_FRAMES; i++) {
+    // Fill large gaps first so fast scrolls have a nearby decoded frame.
+    const queue = [0, STORY_VIDEO_FRAMES - 1];
+    for (let stride = 8; stride >= 1; stride /= 2) {
+      for (let i = stride; i < STORY_VIDEO_FRAMES - 1; i += stride === 8 ? 8 : stride * 2)
+        queue.push(i);
+    }
+    if (reduceMotion) queue.splice(2, queue.length - 2, storyFrameIndex(0.5));
+    const load = async () => {
+      while (!cancelled) {
+        const i = queue.shift();
+        if (i === undefined) return;
         const img = new Image();
         img.decoding = "async";
         img.src = storyFrameSrc(i);
         framesRef.current[i] = img;
-        img.decode().then(() => { if (!cancelled) readyRef.current[i] = true; }, () => {});
+        try {
+          await img.decode();
+          if (!cancelled) readyRef.current[i] = true;
+        } catch {
+          /* Keep the nearest available frame. */
+        }
       }
     };
-    const observer = new IntersectionObserver(entries => {
-      if (!entries[0]?.isIntersecting) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries[0]?.isIntersecting) return;
+        observer.disconnect();
+        for (let worker = 0; worker < 4; worker++) void load();
+      },
+      { rootMargin: "0px 0px 50px" },
+    );
+    // The story can peek below the hero on tall phones. Keep the first still
+    // visible and reserve bandwidth for the hero until the user scrolls.
+    const start = () => {
+      if (window.scrollY <= 0) return;
+      window.removeEventListener("scroll", start);
+      observer.observe(section);
+    };
+    window.addEventListener("scroll", start, { passive: true });
+    start();
+    return () => {
+      cancelled = true;
+      window.removeEventListener("scroll", start);
       observer.disconnect();
-      load();
-    }, { rootMargin: "300% 0px" });
-    observer.observe(section);
-    return () => { cancelled = true; observer.disconnect(); };
-  }, [stills]);
+    };
+  }, [stills, reduceMotion]);
   // iOS Safari draws no frame for a video that has never played, so scrubbing currentTime leaves the
   // frame blank. Once the file is in, play it muted for an instant and pause: from then on, seeks
   // paint. Harmless elsewhere; the scroll position sets the real time right after.
@@ -97,7 +191,13 @@ export function StoryScroll({ videoSrc, phoneVideoSrc, posterSrc, onBook }: { vi
       if (primed) return;
       primed = true;
       const time = video.currentTime;
-      video.play().then(() => { video.pause(); video.currentTime = time; }).catch(() => {});
+      video
+        .play()
+        .then(() => {
+          video.pause();
+          video.currentTime = time;
+        })
+        .catch(() => {});
     };
     if (video.readyState >= 2) prime();
     video.addEventListener("loadeddata", prime);
@@ -109,7 +209,9 @@ export function StoryScroll({ videoSrc, phoneVideoSrc, posterSrc, onBook }: { vi
     if (!section) return;
     const video = videoRef.current;
     const photos = [...section.querySelectorAll<HTMLElement>(".sx-photo")];
-    const lines = [...section.querySelectorAll<HTMLElement>(".sx-step")].map(s => [...s.querySelectorAll<HTMLElement>(".sx-line > *")]);
+    const lines = [...section.querySelectorAll<HTMLElement>(".sx-step")].map((s) => [
+      ...s.querySelectorAll<HTMLElement>(".sx-line > *"),
+    ]);
     const shade = section.querySelector<HTMLElement>(".sx-shade");
     const frame = section.querySelector<HTMLElement>(".sx-video");
     const ext = section.querySelector<HTMLElement>(".sx-ext");
@@ -120,7 +222,13 @@ export function StoryScroll({ videoSrc, phoneVideoSrc, posterSrc, onBook }: { vi
     const tagRows = new Map<HTMLElement, { h: number; r: string }>();
     const tagRow = (row: HTMLElement) => {
       let m = tagRows.get(row);
-      if (!m) { m = { h: row.offsetHeight, r: getComputedStyle(row.firstElementChild ?? row).borderTopLeftRadius }; tagRows.set(row, m); }
+      if (!m) {
+        m = {
+          h: row.offsetHeight,
+          r: getComputedStyle(row.firstElementChild ?? row).borderTopLeftRadius,
+        };
+        tagRows.set(row, m);
+      }
       return m;
     };
     // Text blocks (title, description) move one visual line at a time: their words are grouped
@@ -128,28 +236,48 @@ export function StoryScroll({ videoSrc, phoneVideoSrc, posterSrc, onBook }: { vi
     // Measured from layout (offsetTop ignores transforms) once, and again after a resize.
     type Unit = { el: HTMLElement } | { words: HTMLElement[]; h: number };
     let units: Unit[][] | null = null;
-    const measure = (): Unit[][] => lines.map(stepLines => stepLines.flatMap((el): Unit[] => {
-      const ws = [...el.querySelectorAll<HTMLElement>(".sx-w")];
-      if (!ws.length) return [{ el }];
-      const rows = new Map<number, HTMLElement[]>();
-      for (const w of ws) { const top = Math.round(w.offsetTop); rows.set(top, [...(rows.get(top) ?? []), w]); }
-      return [...rows.entries()].sort((a, b) => a[0] - b[0]).map(([, row]) => ({ words: row, h: row[0]!.offsetHeight || 1 }));
-    }));
-    const forgetTags = () => { tagRows.clear(); units = null; };
+    const measure = (): Unit[][] =>
+      lines.map((stepLines) =>
+        stepLines.flatMap((el): Unit[] => {
+          const ws = [...el.querySelectorAll<HTMLElement>(".sx-w")];
+          if (!ws.length) return [{ el }];
+          const rows = new Map<number, HTMLElement[]>();
+          for (const w of ws) {
+            const top = Math.round(w.offsetTop);
+            rows.set(top, [...(rows.get(top) ?? []), w]);
+          }
+          return [...rows.entries()]
+            .sort((a, b) => a[0] - b[0])
+            .map(([, row]) => ({ words: row, h: row[0]!.offsetHeight || 1 }));
+        }),
+      );
+    const forgetTags = () => {
+      tagRows.clear();
+      units = null;
+    };
     // Style writes only when a value actually changes: most lines sit still most of the time,
     // and rewriting ~150 word styles every scroll frame is what made the step points stutter.
     const written = new WeakMap<HTMLElement, Record<string, string>>();
     const put = (el: HTMLElement, prop: "opacity" | "transform" | "clipPath", value: string) => {
       let w = written.get(el);
-      if (!w) { w = {}; written.set(el, w); }
+      if (!w) {
+        w = {};
+        written.set(el, w);
+      }
       if (w[prop] === value) return;
       w[prop] = value;
       el.style[prop] = value;
     };
-    void document.fonts?.ready.then(() => { units = null; schedule(); });
+    void document.fonts?.ready.then(() => {
+      units = null;
+      schedule();
+    });
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let raf = 0, target = 0, currentStep = 0;
-    let visible = false, disposed = false;
+    let raf = 0,
+      target = 0,
+      currentStep = 0;
+    let visible = false,
+      disposed = false;
     const storyRect = () => section.getBoundingClientRect();
     const scrollMetrics = () => ({ range: Math.max(1, section.offsetHeight - window.innerHeight) });
     // Keep only the latest seek target. A slow decoder can never queue old seeks
@@ -158,45 +286,64 @@ export function StoryScroll({ videoSrc, phoneVideoSrc, posterSrc, onBook }: { vi
     let shownFrame = -1;
     const syncVideo = () => {
       if (still) {
-        const wanted = storyFrameIndex(reduced.matches ? ([0, .5, 1][currentStep] ?? 0) : target);
+        const wanted = storyFrameIndex(reduced.matches ? ([0, 0.5, 1][currentStep] ?? 0) : target);
         // The nearest frame that has finished decoding; until any has, keep the current picture.
         let index = -1;
         for (let d = 0; d < STORY_VIDEO_FRAMES && index < 0; d++) {
           if (readyRef.current[wanted - d]) index = wanted - d;
           else if (readyRef.current[wanted + d]) index = wanted + d;
         }
-        if (index >= 0 && index !== shownFrame) { shownFrame = index; still.src = storyFrameSrc(index); }
+        if (index >= 0 && index !== shownFrame) {
+          shownFrame = index;
+          still.src = storyFrameSrc(index);
+        }
         return;
       }
-      if (!video || video.seeking || !visible || !Number.isFinite(video.duration) || video.duration <= 0) return;
+      if (
+        !video ||
+        video.seeking ||
+        !visible ||
+        !Number.isFinite(video.duration) ||
+        video.duration <= 0
+      )
+        return;
       // Map the whole scroll range onto the whole clip, last frame included.
       // Reduced motion swaps the walk-through for one still per step.
       const end = Math.max(0, video.duration - 1 / 24);
-      const time = reduced.matches ? ([0, .5, 1][currentStep] ?? 0) * end : target * end;
+      const time = reduced.matches ? ([0, 0.5, 1][currentStep] ?? 0) * end : target * end;
       if (Math.abs(video.currentTime - time) >= 1 / 48) video.currentTime = time;
     };
-    const schedule = () => { if (!raf && visible && !disposed) raf = requestAnimationFrame(render); };
+    const schedule = () => {
+      if (!raf && visible && !disposed) raf = requestAnimationFrame(render);
+    };
     // Text progress runs on its own clock (see textProgress): scroll only decides which step is due.
-    let tp = 0, last = 0;
+    let tp = 0,
+      last = 0;
     function render(now = performance.now()) {
       raf = 0;
       if (disposed || !visible || !section) return;
       const dt = last ? (now - last) / 1000 : 0;
       last = now;
-      const p = sceneProgress(target), still = reduced.matches;
+      const p = sceneProgress(target),
+        still = reduced.matches;
       // Stable grid: only the frame moves and resizes, exactly at scroll progress.
       if (frame) {
         const pose = videoFrame(still ? 0 : p);
         const media = frame.parentElement;
         if (media) {
           // Phones: one large square, nearly the full screen width, instead of the widescreen frame.
-          const scale = phone ? 1 + (pose.scale - 1) * .2 : pose.scale;
+          const scale = phone ? 1 + (pose.scale - 1) * 0.2 : pose.scale;
           const aspect = phone ? 4 / 3 : pose.aspect;
           const width = phone
             ? Math.min(window.innerWidth - 56, Math.max(220, window.innerHeight - 340))
-            : Math.min(media.offsetWidth * scale, window.innerWidth - 40, Math.max(180, window.innerHeight - 190) * pose.aspect);
+            : Math.min(
+                media.offsetWidth * scale,
+                window.innerWidth - 40,
+                Math.max(180, window.innerHeight - 190) * pose.aspect,
+              );
           frame.style.width = `${width}px`;
-          if (phone) { // frame height (the title sits above it) and width (title and text share its left edge)
+          if (phone) {
+            // frame height (the title sits above it) and width (title and text share its left edge)
             section.style.setProperty("--sx-frame", `${frame.offsetHeight}px`);
             section.style.setProperty("--sx-fw", `${width}px`);
           }
@@ -214,21 +361,26 @@ export function StoryScroll({ videoSrc, phoneVideoSrc, posterSrc, onBook }: { vi
       // Progress line: fills 1:1 with the scroll through the three steps.
       if (railFill) railFill.style.transform = `scaleY(${railProgress(p, still)})`;
       // The shade drifts left to right and dips low mid-way, following the walk-through.
-      if (shade && !still) shade.style.transform = `translate3d(${(p - .5) * 10}vw, ${Math.sin(p * Math.PI) * 5}vh, 0)`;
+      if (shade && !still)
+        shade.style.transform = `translate3d(${(p - 0.5) * 10}vw, ${Math.sin(p * Math.PI) * 5}vh, 0)`;
       // One frame deforms: it pours down under the rightmost photo, then stretches left across
       // the others in arrival order. Each stretch overshoots a touch and settles (frameTab).
       if (ext) {
-        const W = ext.offsetWidth, H = ext.offsetHeight, n = photos.length;
-        const starts = photos.map(ph => ph.offsetLeft);
+        const W = ext.offsetWidth,
+          H = ext.offsetHeight,
+          n = photos.length;
+        const starts = photos.map((ph) => ph.offsetLeft);
         const grown = photos.map((_, i) => frameTab(n - 1 - i, p, still));
         // The pour starts at the last photo's full width and only grows in height.
         let left = starts[n - 1] ?? W;
-        for (let i = n - 2; i >= 0; i--) left -= ((starts[i + 1] ?? 0) - (starts[i] ?? 0)) * (grown[i] ?? 0);
+        for (let i = n - 2; i >= 0; i--)
+          left -= ((starts[i + 1] ?? 0) - (starts[i] ?? 0)) * (grown[i] ?? 0);
         left = Math.max(0, left);
         const height = H * Math.min(1, grown[n - 1] ?? 0);
-        ext.style.clipPath = height > 0
-          ? `inset(0 0 ${H - height}px ${left}px round 0 0 ${CORNER}px ${CORNER}px)`
-          : "inset(0 100% 100% 0)";
+        ext.style.clipPath =
+          height > 0
+            ? `inset(0 0 ${H - height}px ${left}px round 0 0 ${CORNER}px ${CORNER}px)`
+            : "inset(0 100% 100% 0)";
         // Where the frame turns back under the video, an inner fillet rounds the corner the
         // same 12px as every outer corner, so the outline reads as one shape.
         if (fillet) {
@@ -238,47 +390,81 @@ export function StoryScroll({ videoSrc, phoneVideoSrc, posterSrc, onBook }: { vi
         }
         // The video's bottom corners straighten exactly as far as the white has flowed past
         // them: the right one by the pour's depth, the left one as the stretch reaches it.
-        if (frame) frame.style.borderRadius = `${CORNER}px ${CORNER}px ${Math.max(0, CORNER - height)}px ${Math.min(CORNER, left)}px`;
+        if (frame)
+          frame.style.borderRadius = `${CORNER}px ${CORNER}px ${Math.max(0, CORNER - height)}px ${Math.min(CORNER, left)}px`;
       }
       // Step text: each line slides within its own mask, by a share of its own height.
       units ??= measure();
       const due = activeStep(p);
-      tp = textProgress(tp, due, units.map(u => u.length), dt, still);
+      tp = textProgress(
+        tp,
+        due,
+        units.map((u) => u.length),
+        dt,
+        still,
+      );
       // Keep playing until the hand-over has landed, even if the scroll has stopped.
-      if (activeStep(tp) !== due || textProgress(tp, due, units.map(u => u.length), 0.016, still) !== tp) schedule();
+      if (
+        activeStep(tp) !== due ||
+        textProgress(
+          tp,
+          due,
+          units.map((u) => u.length),
+          0.016,
+          still,
+        ) !== tp
+      )
+        schedule();
       else last = 0;
-      units.forEach((stepUnits, s) => stepUnits.forEach((unit, l) => {
-        const line = stepLine(s, l, tp, still);
-        if ("words" in unit) {
-          // One visual line: its words travel by the line's own height and are clipped by the
-          // place where they rest, so only this line's window shows them.
-          const shift = line.y * unit.h;
-          const top = line.leaving ? Math.max(0, -shift) : 0, bottom = Math.max(0, shift);
-          const clip = top || bottom ? `inset(${top}px -.4em ${bottom}px -.4em)` : "none";
-          for (const w of unit.words) {
-            put(w, "opacity", String(line.opacity));
-            // 2D, and none at rest: a word never gets its own compositor layer.
-            put(w, "transform", shift || line.scaleY !== 1 ? `translate(0, ${shift.toFixed(2)}px) scaleY(${line.scaleY.toFixed(4)})` : "none");
-            put(w, "clipPath", clip);
+      units.forEach((stepUnits, s) =>
+        stepUnits.forEach((unit, l) => {
+          const line = stepLine(s, l, tp, still);
+          if ("words" in unit) {
+            // One visual line: its words travel by the line's own height and are clipped by the
+            // place where they rest, so only this line's window shows them.
+            const shift = line.y * unit.h;
+            const top = line.leaving ? Math.max(0, -shift) : 0,
+              bottom = Math.max(0, shift);
+            const clip = top || bottom ? `inset(${top}px -.4em ${bottom}px -.4em)` : "none";
+            for (const w of unit.words) {
+              put(w, "opacity", String(line.opacity));
+              // 2D, and none at rest: a word never gets its own compositor layer.
+              put(
+                w,
+                "transform",
+                shift || line.scaleY !== 1
+                  ? `translate(0, ${shift.toFixed(2)}px) scaleY(${line.scaleY.toFixed(4)})`
+                  : "none",
+              );
+              put(w, "clipPath", clip);
+            }
+            return;
           }
-          return;
-        }
-        const { el } = unit;
-        put(el, "opacity", String(line.opacity));
-        put(el, "transform", `translate3d(0, ${(line.y * 100).toFixed(2)}%, 0) scaleY(${line.scaleY.toFixed(4)})`);
-        if (el.classList.contains("sx-tags")) {
-          // Each tag keeps a window where it rests and is clipped by that window with its own
-          // rounded corners: it lifts out of the top when leaving and rises from the bottom when
-          // arriving. The settle overshoot is never clipped.
-          const { h, r } = tagRow(el);
-          const shift = line.y * h;
-          const top = line.leaving ? Math.max(0, -shift) : 0, bottom = Math.max(0, shift);
-          const clip = top || bottom ? `inset(${top}px 0 ${bottom}px 0 round ${r})` : "";
-          for (const tag of el.children) put(tag as HTMLElement, "clipPath", clip);
-        }
-      }));
+          const { el } = unit;
+          put(el, "opacity", String(line.opacity));
+          put(
+            el,
+            "transform",
+            `translate3d(0, ${(line.y * 100).toFixed(2)}%, 0) scaleY(${line.scaleY.toFixed(4)})`,
+          );
+          if (el.classList.contains("sx-tags")) {
+            // Each tag keeps a window where it rests and is clipped by that window with its own
+            // rounded corners: it lifts out of the top when leaving and rises from the bottom when
+            // arriving. The settle overshoot is never clipped.
+            const { h, r } = tagRow(el);
+            const shift = line.y * h;
+            const top = line.leaving ? Math.max(0, -shift) : 0,
+              bottom = Math.max(0, shift);
+            const clip = top || bottom ? `inset(${top}px 0 ${bottom}px 0 round ${r})` : "";
+            for (const tag of el.children) put(tag as HTMLElement, "clipPath", clip);
+          }
+        }),
+      );
       const nextStep = activeStep(p);
-      if (nextStep !== currentStep) { currentStep = nextStep; setStep(nextStep); }
+      if (nextStep !== currentStep) {
+        currentStep = nextStep;
+        setStep(nextStep);
+      }
       syncVideo();
     }
     const update = () => {
@@ -289,22 +475,47 @@ export function StoryScroll({ videoSrc, phoneVideoSrc, posterSrc, onBook }: { vi
     // visual easing never moves the page or waits for a decoded frame.
     const onScroll = () => update();
     const onWheel = (event: WheelEvent) => {
-      if (!event.cancelable || event.ctrlKey || event.metaKey || !event.deltaY || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
-      if (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable=true], [role=dialog]')) return;
+      if (
+        !event.cancelable ||
+        event.ctrlKey ||
+        event.metaKey ||
+        !event.deltaY ||
+        Math.abs(event.deltaX) > Math.abs(event.deltaY)
+      )
+        return;
+      if (
+        event.target instanceof Element &&
+        event.target.closest("input, textarea, select, [contenteditable=true], [role=dialog]")
+      )
+        return;
       const y = window.scrollY;
       const start = y + storyRect().top;
-      const pixels = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? window.innerHeight : 1);
-      const allowed = storyScrollDelta(y, pixels, start, start + scrollMetrics().range, window.innerHeight);
+      const pixels =
+        event.deltaY *
+        (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? window.innerHeight : 1);
+      const allowed = storyScrollDelta(
+        y,
+        pixels,
+        start,
+        start + scrollMetrics().range,
+        window.innerHeight,
+      );
       if (allowed !== pixels) {
         event.preventDefault();
         window.scrollBy({ top: allowed, behavior: "instant" });
       }
     };
-    const observer = new IntersectionObserver(entries => {
-      visible = entries[0]?.isIntersecting ?? false;
-      if (visible) update();
-      else { cancelAnimationFrame(raf); raf = 0; }
-    }, { rootMargin: "300px" });
+    const observer = new IntersectionObserver(
+      (entries) => {
+        visible = entries[0]?.isIntersecting ?? false;
+        if (visible) update();
+        else {
+          cancelAnimationFrame(raf);
+          raf = 0;
+        }
+      },
+      { rootMargin: "300px" },
+    );
     observer.observe(section);
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("wheel", onWheel, { passive: false });
@@ -315,8 +526,11 @@ export function StoryScroll({ videoSrc, phoneVideoSrc, posterSrc, onBook }: { vi
     video?.addEventListener("seeked", syncVideo);
     update();
     return () => {
-      disposed = true; observer.disconnect(); cancelAnimationFrame(raf);
-      window.removeEventListener("scroll", onScroll); window.removeEventListener("resize", update);
+      disposed = true;
+      observer.disconnect();
+      cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", update);
       window.removeEventListener("resize", forgetTags);
       window.removeEventListener("wheel", onWheel);
       reduced.removeEventListener("change", update);
@@ -334,33 +548,128 @@ export function StoryScroll({ videoSrc, phoneVideoSrc, posterSrc, onBook }: { vi
             <div className="sx-video">
               {/* Progress through the three steps, pinned to the frame’s left edge: it moves, arrives
                   and leaves with the frame. */}
-              <div className="sx-rail" aria-hidden="true"><span className="sx-rail-fill" /></div>
-              {stills
-                ? <img ref={frameRef} className="sx-still" src={storyFrameSrc(0)} alt="" aria-hidden="true" width={720} height={405} decoding="async" />
-                : src && <video ref={videoRef} src={blobSrc} poster={posterSrc} muted playsInline preload="auto" aria-hidden="true" disablePictureInPicture />}
+              <div className="sx-rail" aria-hidden="true">
+                <span className="sx-rail-fill" />
+              </div>
+              {stills ? (
+                <img
+                  ref={frameRef}
+                  className="sx-still"
+                  src={storyFrameSrc(0)}
+                  alt=""
+                  aria-hidden="true"
+                  width={720}
+                  height={405}
+                  decoding="async"
+                />
+              ) : (
+                src && (
+                  <video
+                    ref={videoRef}
+                    src={blobSrc}
+                    poster={posterSrc}
+                    muted
+                    playsInline
+                    preload="auto"
+                    aria-hidden="true"
+                    disablePictureInPicture
+                  />
+                )
+              )}
               {CONFIG.story.sample && <span className="sx-sample">Նմուշ տեսանյութ</span>}
-              <span className="sx-video-count" aria-hidden="true">{step + 1}/{STEPS.length}</span>
+              <span className="sx-video-count" aria-hidden="true">
+                {step + 1}/{STEPS.length}
+              </span>
             </div>
           </div>
           <div className="sx-text">
             <div className="sx-steps">
               {STEPS.map((s, i) => (
                 <div key={i} className="sx-step" aria-hidden={i !== step} inert={i !== step}>
-                  <div className="sx-line"><span className="sx-num"><span className="sx-num-big">{String(i + 1).padStart(2, "0")}</span><span className="sx-count">{i + 1}/{STEPS.length}</span></span></div>
-                  <div className="sx-line"><h2 className="sx-title">{words(s.t)} <span className="sx-title-serif">{words(s.serif)}</span></h2></div>
-                  <div className="sx-line"><p className="sx-desc">{words(s.d)}</p></div>
-                  <div className="sx-line"><ul className="sx-tags">{s.tags.map(tag => <li key={tag} className="sx-tag">{tag}</li>)}</ul></div>
-                  {i === 2 && <div className="sx-line"><div className="sx-actions">
-                    <Button variant="ghost" className="clinic-hero-cta clinic-hero-cta-book" onClick={onBook}><CalendarCheck /><SwapText text="Ամրագրել այցը" hover="Ընտրել ժամը" /><ArrowUpRight /></Button>
-                    <Button asChild variant="ghost" className="clinic-hero-cta clinic-hero-cta-call"><a href="#contact" onClick={event => { event.preventDefault(); openContact(); }}><Phone /><SwapText text="Կապ մեզ հետ" hover="Գրել կամ զանգել" /><ArrowUpRight /></a></Button>
-                  </div></div>}
+                  <div className="sx-line">
+                    <span className="sx-num">
+                      <span className="sx-num-big">{String(i + 1).padStart(2, "0")}</span>
+                      <span className="sx-count">
+                        {i + 1}/{STEPS.length}
+                      </span>
+                    </span>
+                  </div>
+                  <div className="sx-line">
+                    <h2 className="sx-title">
+                      {words(s.t)} <span className="sx-title-serif">{words(s.serif)}</span>
+                    </h2>
+                  </div>
+                  <div className="sx-line">
+                    <p className="sx-desc">{words(s.d)}</p>
+                  </div>
+                  <div className="sx-line">
+                    <ul className="sx-tags">
+                      {s.tags.map((tag) => (
+                        <li key={tag} className="sx-tag">
+                          {tag}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  {i === 2 && (
+                    <div className="sx-line">
+                      <div className="sx-actions">
+                        <Button
+                          variant="ghost"
+                          className="clinic-hero-cta clinic-hero-cta-book"
+                          onClick={onBook}
+                        >
+                          <CalendarCheck />
+                          <SwapText text="Ամրագրել այցը" hover="Ընտրել ժամը" />
+                          <ArrowUpRight />
+                        </Button>
+                        <Button
+                          asChild
+                          variant="ghost"
+                          className="clinic-hero-cta clinic-hero-cta-call"
+                        >
+                          <a
+                            href="#contact"
+                            onClick={(event) => {
+                              event.preventDefault();
+                              openContact();
+                            }}
+                          >
+                            <Phone />
+                            <SwapText text="Կապ մեզ հետ" hover="Գրել կամ զանգել" />
+                            <ArrowUpRight />
+                          </a>
+                        </Button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
             {/* Phones: the two buttons stay under every step, not only the last. */}
             <div className="sx-actions sx-actions-m">
-              <Button variant="ghost" className="clinic-hero-cta clinic-hero-cta-book" onClick={onBook}><CalendarCheck /><SwapText text="Ամրագրել այցը" hover="Ընտրել ժամը" /><ArrowUpRight /></Button>
-              <Button asChild variant="ghost" className="clinic-hero-cta clinic-hero-cta-call"><a href="#contact" onClick={event => { event.preventDefault(); openContact(); }}><Phone /><SwapText text="Կապ մեզ հետ" hover="Գրել կամ զանգել" /><ArrowUpRight /></a></Button>
+              <Button
+                variant="ghost"
+                className="clinic-hero-cta clinic-hero-cta-book"
+                onClick={onBook}
+              >
+                <CalendarCheck />
+                <SwapText text="Ամրագրել այցը" hover="Ընտրել ժամը" />
+                <ArrowUpRight />
+              </Button>
+              <Button asChild variant="ghost" className="clinic-hero-cta clinic-hero-cta-call">
+                <a
+                  href="#contact"
+                  onClick={(event) => {
+                    event.preventDefault();
+                    openContact();
+                  }}
+                >
+                  <Phone />
+                  <SwapText text="Կապ մեզ հետ" hover="Գրել կամ զանգել" />
+                  <ArrowUpRight />
+                </a>
+              </Button>
             </div>
           </div>
         </div>

@@ -19,10 +19,10 @@ export function normalizePhone(raw: string): string | null {
 export const newLeadId = () =>
   typeof crypto !== "undefined" && "randomUUID" in crypto
     ? crypto.randomUUID()
-    : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => {
-      const r = (Math.random() * 16) | 0;
-      return (c === "x" ? r : (r & 0x3) | 0x8).toString(16);
-    });
+    : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+        const r = (Math.random() * 16) | 0;
+        return (c === "x" ? r : (r & 0x3) | 0x8).toString(16);
+      });
 
 /** Where the visitor came from: the page path (no query string) and the three UTM tags, if any. */
 export function visitSource(location: Pick<Location, "pathname" | "search">) {
@@ -35,7 +35,7 @@ export function visitSource(location: Pick<Location, "pathname" | "search">) {
   };
 }
 
-const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
  * POSTs the payload as JSON. On failure (network error, timeout or a non-2xx answer) it tries once
@@ -45,7 +45,11 @@ const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 export async function sendLead(
   url: string,
   payload: Record<string, unknown>,
-  { retryDelay = 2000, timeout = 8000, fetchImpl = globalThis.fetch }: { retryDelay?: number; timeout?: number; fetchImpl?: typeof fetch } = {},
+  {
+    retryDelay = 2000,
+    timeout = 8000,
+    fetchImpl = globalThis.fetch,
+  }: { retryDelay?: number; timeout?: number; fetchImpl?: typeof fetch } = {},
 ): Promise<boolean> {
   if (!url) return false;
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -71,8 +75,14 @@ export async function sendLead(
 }
 
 export type BookingEvent =
-  | "form_started" | "lead_submitted" | "step2_shown" | "pref_call" | `pref_message_${Messenger}`
-  | "fallback_shown" | `direct_chat_click_${Messenger}` | "call_now_click";
+  | "form_started"
+  | "lead_submitted"
+  | "step2_shown"
+  | "pref_call"
+  | `pref_message_${Messenger}`
+  | "fallback_shown"
+  | `direct_chat_click_${Messenger}`
+  | "call_now_click";
 
 /**
  * One analytics event, by name only: pushed to `window.dataLayer` (Google Tag Manager and most tag

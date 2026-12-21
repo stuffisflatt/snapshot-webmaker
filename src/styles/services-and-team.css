@@ -1,0 +1,381 @@
+/* ---- Services: photo background with Apple-style glass cards ----
+   The photo is darkened and graded toward the reference's warm-skin / teal-shadow look so white text reads on it. */
+.sky-zone .services-section { position: relative; isolation: isolate; overflow: hidden; --foreground: #fff; --muted-foreground: rgb(255 255 255 / .82); color: #fff; }
+.sky-zone .services-section::before { content: ""; position: absolute; inset: 0; z-index: -2; background: url("/media/services-bg.webp") 58% 45% / cover no-repeat; }
+.sky-zone .services-section::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(ellipse 120% 90% at 58% 45%, transparent 0%, rgb(6 14 18 / .35) 60%, rgb(6 14 18 / .7) 100%),
+    linear-gradient(180deg, rgb(8 16 20 / .55) 0%, rgb(8 16 20 / .35) 40%, rgb(8 16 20 / .55) 100%); }
+.sky-zone .services-heading .clinic-section-title { color: #fff; }
+.sky-zone .services-heading > p { color: rgb(255 255 255 / .82); }
+
+.sky-zone .services-section .service-item, .sky-zone .services-section .service-item:not([data-open="true"]) {
+  background: rgb(255 255 255 / .12); border: 1px solid rgb(255 255 255 / .24); color: #fff; --muted-foreground: rgb(255 255 255 / .8);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .25), 0 18px 40px -24px rgb(0 0 0 / .55);
+  -webkit-backdrop-filter: blur(22px) saturate(160%); backdrop-filter: blur(22px) saturate(160%);
+  transition: background-color 220ms ease, border-color 220ms ease; }
+.sky-zone .services-section .service-item[data-open="true"] { background: rgb(255 255 255 / .2); border-color: rgb(255 255 255 / .38); color: #fff; --muted-foreground: rgb(255 255 255 / .86); }
+.sky-zone .services-section .service-item .service-chevron, .sky-zone .services-section .service-item[data-open="true"] .service-chevron { color: #fff; }
+.sky-zone .services-section .service-item .btn-primary { background: #fff; color: var(--hero-ink); }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .sky-zone .services-section .service-item, .sky-zone .services-section .service-item:not([data-open="true"]) { background: rgb(20 26 30 / .9); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (max-width: 767px) {
+  .sky-zone .services-section::before { background-position: 55% 40%; }
+}
+/* Closer crop on her face, and only a light shade so the photo itself carries the section. */
+.sky-zone .services-section::before { transform: scale(1.3); transform-origin: 56% 42%; }
+.sky-zone .services-section::after { background: linear-gradient(180deg, rgb(8 14 18 / .45) 0%, rgb(8 14 18 / .12) 30%, rgb(8 14 18 / .12) 75%, rgb(8 14 18 / .35) 100%); }
+
+/* Services photo, second pass: no shading layers; cover-fit cropped from the left (blanket) side only, a touch brighter. */
+.sky-zone .services-section::before { transform: none; background-position: 100% 50%; filter: brightness(1.08); }
+.sky-zone .services-section::after { content: none; }
+
+/* Glass cards, second pass: far more transparent, a gentle refraction of the photo behind
+   (Chromium; other browsers keep the plain blur), and a soft sheen that follows the pointer. */
+.glass-filter { position: absolute; width: 0; height: 0; overflow: hidden; }
+.sky-zone .services-section .service-item, .sky-zone .services-section .service-item:not([data-open="true"]) {
+  position: relative; background: rgb(255 255 255 / .04); border-color: rgb(255 255 255 / .3);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), inset 0 -1px 0 rgb(255 255 255 / .08), 0 14px 34px -24px rgb(0 0 0 / .45);
+  -webkit-backdrop-filter: blur(3px) saturate(130%); backdrop-filter: blur(3px) saturate(130%); }
+@supports (backdrop-filter: url(#glass-warp)) {
+  .sky-zone .services-section .service-item, .sky-zone .services-section .service-item:not([data-open="true"]) { backdrop-filter: url(#glass-warp) blur(2px) saturate(130%); }
+}
+.sky-zone .services-section .service-item[data-open="true"] { background: rgb(255 255 255 / .08); border-color: rgb(255 255 255 / .42); }
+.sky-zone .services-section .service-trigger, .sky-zone .services-section .service-panel { position: relative; z-index: 1; }
+.sky-zone .services-section .service-item .service-trigger > span { text-shadow: 0 1px 10px rgb(0 0 0 / .35); }
+
+/* Glass cards, third pass: pill-round corners, and no hover tint or pointer effect at all.
+   The refraction filter is the costly part, so it runs only on desktop pointers; touch devices
+   keep the plain blur. paint containment keeps each card's repaints to itself. */
+.sky-zone .services-section .service-item, .sky-zone .services-section .service-item:not([data-open="true"]) {
+  border-radius: 38px; contain: layout paint; }
+.sky-zone .services-section .service-item[data-open="true"] { border-radius: 34px; }
+@supports (backdrop-filter: url(#glass-warp)) {
+  @media not ((hover: hover) and (pointer: fine)) {
+    .sky-zone .services-section .service-item, .sky-zone .services-section .service-item:not([data-open="true"]) { backdrop-filter: blur(3px) saturate(130%); }
+  }
+}
+.sky-zone .services-section .service-item, .sky-zone .services-section .service-item:not([data-open="true"]) { transition: background-color 260ms cubic-bezier(.23, 1, .32, 1), border-color 260ms ease; }
+
+/* Services grid: two independent columns, so an open card only pushes the cards below it. */
+.services-content .service-list { grid-auto-flow: row; grid-template-rows: none; align-items: start; }
+.service-col { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; min-width: 0; }
+@media (max-width: 767px) { .service-col { gap: 10px; } }
+
+/* Services size (Apple-style breathing room): taller than one screen so neither neighbouring
+   section edge shows while it is in view, even with a card open; the content stays centred and
+   eases into its new position as a card opens. */
+.sky-zone .services-section { min-height: 125svh; justify-content: center; padding-block: clamp(140px, 20svh, 220px); }
+/* No extra zoom: the photo is only cropped as much as cover needs to fill the section, evenly from both sides. */
+.sky-zone .services-section::before { transform: none; background-position: 50% 50%; }
+
+/* PC: the two card columns move to the sides so the smile in the middle of the photo stays open.
+   Each column is a calm, narrower stack; the empty centre is the photo's focal point. */
+@media (min-width: 1024px) {
+  .sky-zone .services-section .services-content { max-width: min(1240px, calc(100vw - 96px)); }
+  .services-content .service-list { grid-template-columns: minmax(0, 360px) minmax(260px, 1fr) minmax(0, 360px); column-gap: 0; }
+  .services-content .service-list > .service-col:first-child { grid-column: 1; }
+  .services-content .service-list > .service-col:last-child { grid-column: 3; }
+}
+/* Narrower opening: the cards may cover the face, only the smile stays clear. */
+@media (min-width: 1024px) {
+  .services-content .service-list { grid-template-columns: minmax(0, 52fr) 300px minmax(0, 42fr); }
+}
+/* Softer glass cards: much rounder corners. */
+
+/* PC: card widths vary a little and hug the opening, so the two columns curve around the smile
+   like a pair of brackets instead of reading as two flat blocks. Mirrored left and right. */
+@media (min-width: 1024px) {
+  .services-content .service-col:first-child { align-items: flex-end; }
+  .services-content .service-col:last-child { align-items: flex-start; }
+  .services-content .service-col > .service-item { width: 100%; }
+  .services-content .service-col > .service-item:nth-child(1) { width: 92%; }
+  .services-content .service-col > .service-item:nth-child(2) { width: 84%; }
+  .services-content .service-col > .service-item:nth-child(3) { width: 100%; }
+}
+
+/* PC: break the shared inner edge with small, uneven offsets, always away from the smile, so the
+   stacks feel placed by hand rather than snapped to a grid. Left and right deliberately differ. */
+@media (min-width: 1024px) {
+  .services-content .service-col:first-child > .service-item:nth-child(1) { margin-right: 22px; }
+  .services-content .service-col:first-child > .service-item:nth-child(2) { margin-right: 0; }
+  .services-content .service-col:first-child > .service-item:nth-child(3) { margin-right: 46px; }
+  .services-content .service-col:last-child > .service-item:nth-child(1) { margin-left: 38px; }
+  .services-content .service-col:last-child > .service-item:nth-child(2) { margin-left: 8px; }
+  .services-content .service-col:last-child > .service-item:nth-child(3) { margin-left: 24px; }
+}
+
+/* Cinematic film grain over the services photo: fine monochrome noise, overlay-blended so it
+   reads as texture in the midtones without greying the image. Adjust the opacity to taste. */
+.sky-zone .services-section::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>") 0 0 / 240px 240px repeat;
+  mix-blend-mode: overlay; opacity: .32; }
+
+/* Grain matched to the hero film: coarser, faintly chromatic, more visible.
+   Held still: a moving grain read as flicker. */
+.sky-zone .services-section::after { inset: -60px;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='0.55' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0.35'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>") 0 0 / 480px 480px repeat;
+  mix-blend-mode: overlay; opacity: .5; }
+
+/* ---- Why us + reviews: one dark mesh behind both, in the doctors section's type and controls ----
+   Shorter than the story and doctors sections; both share one height so they read as a pair. */
+.dark-backdrop { position: relative; isolation: isolate; background: #0e0e10; color: #f5f5f7; --dark-ink: #f5f5f7; --dark-soft: rgb(245 245 247 / .64); --doc-ink: #f5f5f7; }
+.dark-backdrop-layer { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.dark-backdrop-pin { position: sticky; top: 0; height: 100svh; }
+.dark-sec { display: flex; align-items: center; min-height: clamp(640px, 84svh, 820px); padding: clamp(88px, 11vh, 120px) clamp(24px, 5.2vw, 100px); }
+.dark-inner { width: 100%; max-width: 1120px; margin-inline: auto; }
+.dark-caption { margin: 0 0 10px; font-size: clamp(.8125rem, .95vw, 1rem); font-weight: 500; letter-spacing: .02em; color: rgb(245 245 247 / .5); }
+.dark-title { margin: 0; font-family: "Noto Sans Armenian Variable", system-ui, sans-serif; font-weight: 400; font-size: clamp(2.25rem, 3.2vw, 3.25rem); line-height: 1.08; letter-spacing: -.045em; color: var(--dark-ink); text-wrap: balance; }
+.dark-title-serif { font-family: "Noto Serif Armenian", serif; font-style: italic; letter-spacing: -.03em; }
+.dark-lede { margin: 0; font-size: clamp(.9375rem, 1.1vw, 1.1875rem); line-height: 1.45; letter-spacing: -.02em; color: var(--dark-soft); }
+
+/* The page's pill buttons, inverted for the dark ground. */
+.dark-sec .clinic-hero-cta { width: auto; min-width: 224px; max-width: none; justify-self: start; }
+.dark-sec .clinic-hero-cta-book { background: #f5f5f7; border-color: #f5f5f7; color: #121214; }
+@media (hover: hover) and (pointer: fine) { .dark-sec .clinic-hero-cta-book:hover { background: transparent; color: #f5f5f7; } }
+.dark-sec .clinic-hero-cta-call { background: transparent; border-color: rgb(245 245 247 / .55); color: #f5f5f7; }
+@media (hover: hover) and (pointer: fine) { .dark-sec .clinic-hero-cta-call:hover { background: #f5f5f7; border-color: #f5f5f7; color: #121214; } }
+.dark-sec .clinic-hero-cta:active { transform: scale(.97); }
+
+/* Content rises in once, staggered; reduced motion gets a plain fade. */
+.dark-rise { opacity: 0; transform: translate3d(0, 28px, 0); transition: opacity 700ms cubic-bezier(.23, 1, .32, 1), transform 900ms cubic-bezier(.16, 1, .3, 1); transition-delay: calc(var(--i, 0) * 70ms); }
+.dark-sec[data-in] .dark-rise { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .dark-rise { transform: none; transition: opacity 300ms ease; } }
+
+/* Why us: heading row, then four rounded square photos with a line of copy each. */
+.dark-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 40px; margin-bottom: clamp(36px, 5vh, 56px); }
+.dark-head-side { display: flex; flex-direction: column; align-items: flex-start; gap: 22px; max-width: 24em; }
+.hl-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(14px, 1.6vw, 24px); margin: 0; padding: 0; list-style: none; }
+.hl-card { --i: 0; }
+.hl-photo { margin: 0 0 18px; aspect-ratio: 1; overflow: hidden; border-radius: 28px; background: #1c1c1f; }
+.hl-photo img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 900ms cubic-bezier(.16, 1, .3, 1); }
+@media (hover: hover) and (pointer: fine) { .hl-card:hover .hl-photo img { transform: scale(1.04); } }
+.hl-num { margin: 0 0 6px; font-size: .8125rem; font-weight: 500; font-variant-numeric: tabular-nums; color: rgb(245 245 247 / .45); }
+.hl-title { margin: 0 0 6px; font-size: clamp(1.0625rem, 1.25vw, 1.3125rem); font-weight: 500; letter-spacing: -.02em; line-height: 1.25; }
+.hl-text { margin: 0; max-width: 22em; font-size: clamp(.875rem, .95vw, 1rem); line-height: 1.45; color: var(--dark-soft); }
+
+/* Reviews: intro and rating on the left; the quote, author, counter and round arrows on the right. */
+.rv-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: 1fr auto; column-gap: clamp(48px, 7vw, 120px); row-gap: 40px; min-height: min(540px, 60svh); }
+.rv-intro { grid-column: 1; grid-row: 1 / 3; display: flex; flex-direction: column; align-items: flex-start; }
+.rv-rating { display: flex; align-items: center; gap: 14px; margin-top: auto; padding-top: 40px; color: inherit; text-decoration: none; }
+.rv-score { font-size: clamp(2.75rem, 3.8vw, 3.75rem); font-weight: 300; line-height: 1; letter-spacing: -.05em; }
+.rv-stars { display: flex; gap: 3px; color: #f2a65a; }
+.rv-stars svg { width: 16px; height: 16px; fill: currentColor; stroke: none; }
+.rv-count { font-size: .875rem; color: var(--dark-soft); }
+.rv-cta { margin-top: 22px; }
+.rv-quote { grid-column: 2; grid-row: 1; margin: 0; }
+.rv-quote blockquote { margin: 0; }
+.rv-quote blockquote p { margin: 0; font-size: clamp(1.375rem, 2vw, 2rem); font-weight: 300; line-height: 1.3; letter-spacing: -.03em; }
+.rv-quote figcaption { display: flex; flex-direction: column; gap: 4px; margin-top: 28px; }
+.rv-name { display: flex; align-items: center; gap: 10px; font-size: 1.0625rem; font-weight: 500; }
+.rv-sample { padding: 2px 9px; border: 1px solid rgb(245 245 247 / .3); border-radius: 999px; font-size: .75rem; font-weight: 500; color: var(--dark-soft); }
+.rv-role { font-size: .9375rem; color: var(--dark-soft); }
+.rv .roll { display: block; }
+.rv .rv-name .roll, .rv .doc-count .roll { display: inline-block; }
+.rv-foot { grid-column: 2; grid-row: 2; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.rv .doc-count { display: flex; margin: 0; line-height: 1; padding-bottom: 2px; font-size: clamp(1rem, 1.15vw, 1.25rem); font-weight: 500; font-variant-numeric: tabular-nums; }
+.rv .doc-nav { position: static; display: flex; gap: 12px; }
+.rv .doc-nav .doc-arrow { position: static; display: grid; place-items: center; width: clamp(88px, 6.5vw, 124px); aspect-ratio: 1; padding: 0; border: 1px solid rgb(245 245 247 / .3); border-radius: 50%; background: transparent; color: var(--dark-ink);
+  transition: transform 300ms cubic-bezier(.16, 1, .3, 1), border-color 300ms ease, opacity 250ms cubic-bezier(.23, 1, .32, 1), scale 250ms cubic-bezier(.23, 1, .32, 1); }
+.rv .doc-nav .doc-prev[data-shown="false"] { width: 0; margin-right: -12px; border-width: 0; }
+.rv .doc-nav .doc-next[data-shown="false"] { display: none; }
+
+@media (max-width: 900px) {
+  .dark-sec { min-height: 0; padding: 88px 20px; }
+  .dark-head { flex-direction: column; align-items: flex-start; gap: 20px; }
+  .hl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 28px; }
+  .hl-photo { border-radius: 22px; }
+  .rv-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; min-height: 0; row-gap: 32px; }
+  .rv-intro, .rv-quote, .rv-foot { grid-column: 1; grid-row: auto; }
+  .rv-rating { margin-top: 28px; padding-top: 0; }
+  .rv .doc-nav .doc-arrow { width: 64px; }
+}
+
+/* ---- Scroll reveals (staggered-word-reveal): titles word by word, then blocks rise in order ----
+   Keyframe animations rather than transitions, so they never fight a card's own hover transitions. */
+[data-reveal] .word-reveal-word { display: inline-block; opacity: 0; transform: translate3d(0, 20px, 0); }
+[data-reveal] .rise { opacity: 0; }
+[data-reveal][data-in] .word-reveal-word { animation: word-in 800ms cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(var(--word-index, 0) * 70ms); }
+[data-reveal][data-in] .rise { animation: rise-in 900ms cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(var(--i, 0) * 70ms); }
+@keyframes word-in { from { opacity: 0; transform: translate3d(0, 20px, 0); } to { opacity: 1; transform: none; } }
+@keyframes rise-in { from { opacity: 0; transform: translate3d(0, 24px, 0); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal] .word-reveal-word, [data-reveal] .rise { opacity: 1; transform: none; animation: none !important; }
+}
+
+/* ---- Phones ---- */
+.mobile-bar { display: none; }
+@media (max-width: 767px) {
+  /* Menu: the four section links at a readable size, scrolling sideways if a translation runs long;
+     booking moves to the thumb bar below. */
+  .site-nav { max-width: calc(100vw - 16px); }
+  .site-nav > ul { display: flex; width: auto; gap: 2px; padding: 4px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .site-nav > ul::-webkit-scrollbar { display: none; }
+  .site-nav > ul > li { flex: 1 0 auto; font-size: 11px; letter-spacing: -.01em; }
+  .site-nav > ul > li > a { padding: 9px 6px; line-height: 16px; }
+  .site-nav .nav-book { display: none; }
+
+  /* Thumb bar: book and call within reach, floating above the safe area. */
+  .mobile-bar { position: fixed; z-index: 44; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); display: flex; gap: 8px; padding: 7px;
+    border-radius: 20px; visibility: hidden;
+    transform: translate3d(0, calc(100% + 24px), 0); opacity: 0; transition: transform 420ms cubic-bezier(.23, 1, .32, 1), opacity 260ms ease, visibility 0s 420ms; }
+  /* The glass must stay off the fixed box itself: a background or backdrop-filter there makes
+     iPhone Safari 26 replace the page behind its own bars with flat strips (WebKit bug 319479). */
+  .mobile-bar::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+    background: rgb(28 28 30 / .72); border: 1px solid rgb(255 255 255 / .12); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+    box-shadow: 0 12px 32px -12px rgb(0 0 0 / .5); }
+  .mobile-bar[data-shown="true"] { transform: none; opacity: 1; visibility: visible; transition-delay: 0s; }
+  .mobile-bar-book, .mobile-bar-call { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border-radius: 14px; font-size: 15px; font-weight: 500; transition: transform 100ms ease-out; }
+  .mobile-bar-book { flex: 1; background: #f5f5f7; color: #121214; }
+  .mobile-bar-call { width: 56px; flex: none; border: 1px solid rgb(255 255 255 / .28); color: #f5f5f7; }
+  .mobile-bar-book svg, .mobile-bar-call svg { width: 18px; height: 18px; }
+  .mobile-bar-book:active, .mobile-bar-call:active { transform: scale(.97); }
+  @media (prefers-reduced-motion: reduce) { .mobile-bar { transition: opacity 200ms ease; transform: none; } }
+  @media (prefers-reduced-transparency: reduce) { .mobile-bar::before { background: #1c1c1e; -webkit-backdrop-filter: none; backdrop-filter: none; } }
+
+  /* Services: one column of full-width glass pills, so labels never break mid-word. */
+  .sky-zone .services-content .service-list { display: flex; flex-direction: column; gap: 10px; }
+  .sky-zone .services-content .service-col { width: 100%; }
+  .sky-zone .services-section .service-trigger { padding: 16px 22px; min-height: 60px; font-size: 15px; }
+  .sky-zone .services-section .service-trigger > span { overflow-wrap: normal; hyphens: manual; }
+  .sky-zone .services-section .service-item, .sky-zone .services-section .service-item:not([data-open="true"]) { border-radius: 30px; }
+  .sky-zone .services-section .service-item[data-open="true"] { border-radius: 26px; }
+
+  /* Story: centre the video and copy in the pinned frame instead of leaving the lower half empty. */
+  .sx .sx-stage { align-content: center; padding-top: 72px; padding-bottom: 32px; }
+
+  /* Leave room above the thumb bar at the end of the page. */
+  .clinic-footer { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+}
+
+/* ---- Services glass, performance pass ----
+   The glass used backdrop-filter, which re-runs the refraction on every scrolled frame. Each card
+   now carries a copy of the section photo, lined up with the photo behind it (positions set in
+   ServiceAccordion), and the same filters run on that still copy, so they are drawn once and reused.
+   The copy bleeds 40px past the card so the bending and blur sample real photo at the rim. */
+.sky-zone .services-section .service-item, .sky-zone .services-section .service-item:not([data-open="true"]) {
+  -webkit-backdrop-filter: none; backdrop-filter: none; --glass-tint: rgb(255 255 255 / .04); }
+.sky-zone .services-section .service-item[data-open="true"] { --glass-tint: rgb(255 255 255 / .08); }
+.sky-zone .services-section .service-item::before { content: ""; position: absolute; inset: -40px; z-index: 0; pointer-events: none;
+  background-image: linear-gradient(var(--glass-tint), var(--glass-tint)), url("/media/services-bg.webp");
+  background-repeat: no-repeat; background-position: 40px 40px, var(--glass-pos, 50% 50%); background-size: calc(100% - 80px) calc(100% - 80px), var(--glass-size, cover);
+  filter: brightness(1.08) blur(3px) saturate(130%); }
+@media (hover: hover) and (pointer: fine) {
+  .sky-zone .services-section .service-item::before { filter: brightness(1.08) url(#glass-warp) blur(2px) saturate(130%); }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .sky-zone .services-section .service-item::before { background: rgb(20 26 30 / .9); filter: none; inset: 0; }
+}
+
+/* ---- Doctors: one-line summary, stat chips and credentials ----
+   Hierarchy: name, then role, then one plain sentence, then two hard numbers as solid chips (the
+   story section's black tags); credentials sit quieter in the right column where the bio was. */
+.doc-line { max-width: 26em; margin: 14px 0 0; font-size: clamp(.9375rem, 1.1vw, 1.1875rem); line-height: 1.4; letter-spacing: -.02em; color: rgb(34 35 38 / .78); }
+.doc-stats { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 0; padding: 0; list-style: none; }
+.doc-chip { padding: 9px 14px; border-radius: 10px; background: var(--hero-ink); color: #fff; font-size: clamp(.8125rem, .9vw, .9375rem); font-weight: 500; line-height: 1.2; letter-spacing: -.01em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.doc .doc-chip .roll { display: inline-block; }
+.doc-creds { grid-column: 3; grid-row: 1; }
+.doc-creds ul { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: clamp(.9375rem, 1.1vw, 1.1875rem); font-weight: 500; letter-spacing: -.02em; color: rgb(34 35 38 / .8); }
+@media (max-width: 900px) {
+  .doc-creds { grid-column: 1; grid-row: auto; order: 3; }
+  .doc-stats { margin-top: 16px; }
+}
+
+/* Doctor portraits as a reel: the outgoing photo travels fully up and out while the next one rises
+   from below in lockstep (reversed when going back). Transform only; same strong ease-in-out and
+   timing as the rolling text, so photo and copy move as one. Reduced motion keeps the plain fade. */
+.doc-photo { --photo-from: 100%; --photo-to: -100%; }
+.doc-photo[data-dir="prev"] { --photo-from: -100%; --photo-to: 100%; }
+.doc-photo img { will-change: transform; }
+.doc-photo img[data-mode="in"] { animation: photo-reel-in 760ms cubic-bezier(.77, 0, .175, 1) both; }
+.doc-photo img[data-mode="out"] { animation: photo-reel-out 760ms cubic-bezier(.77, 0, .175, 1) both; }
+@keyframes photo-reel-in { from { transform: translate3d(0, var(--photo-from), 0); } to { transform: none; } }
+@keyframes photo-reel-out { from { transform: none; } to { transform: translate3d(0, var(--photo-to), 0); } }
+@media (prefers-reduced-motion: reduce) {
+  .doc-photo img[data-mode="in"] { animation: roll-fade 240ms ease both; }
+  .doc-photo img[data-mode="out"] { display: none; }
+}
+
+/* Doctor cards fly: the frame is now just a slot, and each portrait is a whole rounded card. The
+   outgoing card travels up past the top of the screen while the next rises from below the screen
+   into the slot (mirrored when going back). One shared strong ease-in-out; the incoming card trails
+   by 70ms so the two read as separate cards. Transform only. Reduced motion: a plain fade. */
+.doc-photo { overflow: visible; background: none; border-radius: 0; --card-from: 110svh; --card-to: -110svh; }
+.doc-photo[data-dir="prev"] { --card-from: -110svh; --card-to: 110svh; }
+.doc-card { position: absolute; inset: 0; margin: 0; overflow: hidden; border-radius: 22px; background: #d9d9dc; }
+.doc-card img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; animation: none; transform: none; }
+.doc-card[data-mode="in"] { z-index: 2; animation: doc-card-in 900ms cubic-bezier(.77, 0, .175, 1) 70ms both; }
+.doc-card[data-mode="out"] { z-index: 1; animation: doc-card-out 900ms cubic-bezier(.77, 0, .175, 1) both; }
+@keyframes doc-card-in { from { transform: translate3d(0, var(--card-from), 0); } to { transform: none; } }
+@keyframes doc-card-out { from { transform: none; } to { transform: translate3d(0, var(--card-to), 0); } }
+@media (prefers-reduced-motion: reduce) {
+  .doc-card[data-mode="in"] { animation: roll-fade 240ms ease both; }
+  .doc-card[data-mode="out"] { display: none; }
+}
+
+/* Doctors: the story section's booking button, under the credentials. */
+.doc .doc-book { width: auto; max-width: none; min-height: 46px; margin-top: 22px; padding: 10px 14px; font-size: 11px; justify-self: start; }
+.doc .doc-book:active { transform: scale(.97); }
+
+/* Credentials and the specialist button sit on the photo's vertical centre line, balancing the
+   name block (top-left) and the counter and arrows (bottom-right) around the portrait. */
+@media (min-width: 901px) { .doc-grid > .doc-creds { grid-column: 3; grid-row: 1 / 4; align-self: center; } }
+
+/* Doctors: small text takes the story description's style (13px, regular, full ink, 1.6 leading). */
+.doc .doc-role, .doc .doc-line, .doc .doc-caption, .doc .doc-specs ul, .doc .doc-creds ul {
+  font-family: "Noto Sans Armenian Variable", system-ui, sans-serif; font-size: 13px; font-weight: 400; line-height: 1.6; letter-spacing: normal; color: var(--hero-ink); }
+
+/* Doctors: role back to its own size; stat chips and languages as the story section's small tags. */
+.doc .doc-role { font-size: clamp(1rem, 1.2vw, 1.25rem); font-weight: 500; line-height: 1.5; color: rgb(34 35 38 / .8); }
+.doc .doc-stats { margin-top: 16px; gap: 6px; }
+.doc .doc-line { margin-top: 12px; }
+.doc .doc-chip { padding: 4px 10px; border-radius: 8px; font-size: 11.5px; line-height: 1.3; }
+.doc-langs { display: inline-flex; align-items: center; gap: 8px; margin: 10px 0 0; padding: 4px 10px; border-radius: 8px; background: var(--hero-ink); color: rgb(235 235 240 / .78); font-size: 11.5px; line-height: 1.3; white-space: nowrap; }
+.doc-langs > span { display: inline-flex; align-items: center; gap: 8px; }
+.doc-langs-bar { color: rgb(255 255 255 / .18); }
+
+/* Doctors, spacing pass (group with space: gaps inside a group about half the gaps between groups).
+   Name block: name 8, role 12, tags 10, summary. Credentials: caption 6, lines 2, button 16, languages 10. */
+.doc .doc-role { margin-top: 8px; }
+.doc .doc-stats { margin-top: 12px; }
+.doc .doc-line { margin-top: 10px; }
+.doc .doc-caption { margin: 0 0 6px; }
+.doc .doc-specs ul { gap: 2px 18px; }
+.doc .doc-creds ul { gap: 2px; }
+.doc .doc-book { margin-top: 16px; }
+.doc .doc-langs { display: flex; width: fit-content; margin-top: 10px; color: #fff; }
+.doc .doc-langs-bar { color: rgb(255 255 255 / .2); }
+
+/* Credentials and the actions below them are separate groups: 28px apart, against 10px between
+   the button and the language tag, so each group reads as one unit. */
+.doc .doc-book { margin-top: 28px; }
+
+/* Doctors, right column: languages and credentials align with the photo's top edge (like the name
+   block on the left); the two actions sit on the photo's vertical centre, stacked. */
+@media (min-width: 901px) {
+  .doc-grid > .doc-creds { grid-column: 3; grid-row: 1; align-self: start; }
+  .doc-grid > .doc-actions { grid-column: 3; grid-row: 1 / 4; align-self: center; }
+}
+.doc .doc-creds .doc-langs { margin: 0 0 14px; }
+.doc-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.doc .doc-actions .doc-book { margin-top: 0; }
+.doc .doc-contact { width: auto; max-width: none; min-height: 46px; padding: 10px 14px; font-size: 11px; background: transparent; border-color: var(--hero-ink); color: var(--hero-ink); }
+@media (hover: hover) and (pointer: fine) { .doc .doc-contact:hover { background: var(--hero-ink); color: #fff; } }
+.doc .doc-contact:active { transform: scale(.97); }
+.doc .doc-actions .clinic-hero-cta { min-width: 210px; }
+@media (max-width: 900px) { .doc-actions { order: 4; } .doc-creds { order: 3; } }
+
+/* The two actions drop about 60px below the photo's centre, to its golden section (≈62% down),
+   which reads more settled than dead centre and leaves the top group clear room. */
+@media (min-width: 901px) { .doc-grid > .doc-actions { margin-top: 120px; } }
+
+/* Doctors: the two actions swap styles. Contact is solid ink and clears on hover; booking is
+   outlined and fills on hover. Outlines use the round arrows' soft border, not full ink. */
+.doc .doc-actions .doc-contact { background: var(--hero-ink); border-color: var(--hero-ink); color: #fff; }
+@media (hover: hover) and (pointer: fine) { .doc .doc-actions .doc-contact:hover { background: transparent; border-color: rgb(34 35 38 / .3); color: var(--hero-ink); } }
+.doc .doc-actions .doc-book { background: transparent; border-color: rgb(34 35 38 / .3); color: var(--hero-ink); }
+@media (hover: hover) and (pointer: fine) { .doc .doc-actions .doc-book:hover { background: var(--hero-ink); border-color: var(--hero-ink); color: #fff; } }
+
+/* Languages tag now follows the credentials it belongs to. */
+.doc .doc-creds .doc-langs { margin: 12px 0 0; }

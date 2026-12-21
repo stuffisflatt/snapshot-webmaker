@@ -5,7 +5,8 @@
  * 170×280, edge cards widen and grow to ~370 tall with their outer edge the taller one.
  */
 export const FRAME = 1440;
-const CENTRE = 720, REACH = 706;
+const CENTRE = 720,
+  REACH = 706;
 export const PITCH = 196;
 /** Auto-scroll speed (units per second, right to left) and fling decay (keeps 5% per second). */
 export const DRIFT = -50;
@@ -29,30 +30,45 @@ export function cardShape(t: number): CardShape {
   // ~26u gaps once centres are pushed out. Edge heights use each edge's own position.
   const d = Math.abs(t) / REACH;
   const width = 170 + 48 * d * d;
-  const left = centre - width / 2, right = centre + width / 2;
-  const hl = edgeHeight(left), hr = edgeHeight(right);
+  const left = centre - width / 2,
+    right = centre + width / 2;
+  const hl = edgeHeight(left),
+    hr = edgeHeight(right);
   const mid = MID_Y - 12 * d * d;
   return {
-    centre, width,
+    centre,
+    width,
     corners: [
-      { x: left, y: mid - hl / 2 }, { x: right, y: mid - hr / 2 },
-      { x: right, y: mid + hr / 2 }, { x: left, y: mid + hl / 2 },
+      { x: left, y: mid - hl / 2 },
+      { x: right, y: mid - hr / 2 },
+      { x: right, y: mid + hr / 2 },
+      { x: left, y: mid + hl / 2 },
     ],
   };
 }
 
 /** SVG path for a quad with rounded corners (radius r, eased with quadratic curves). */
-export function roundedQuadPath(points: Point[], r: number, scale = 1, origin: Point = { x: 0, y: 0 }): string {
+export function roundedQuadPath(
+  points: Point[],
+  r: number,
+  scale = 1,
+  origin: Point = { x: 0, y: 0 },
+): string {
   const n = points.length;
-  const at = (p: Point) => `${((p.x - origin.x) * scale).toFixed(2)} ${((p.y - origin.y) * scale).toFixed(2)}`;
+  const at = (p: Point) =>
+    `${((p.x - origin.x) * scale).toFixed(2)} ${((p.y - origin.y) * scale).toFixed(2)}`;
   const toward = (a: Point, b: Point) => {
-    const len = Math.hypot(b.x - a.x, b.y - a.y) || 1, k = Math.min(r, len / 2) / len;
+    const len = Math.hypot(b.x - a.x, b.y - a.y) || 1,
+      k = Math.min(r, len / 2) / len;
     return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k };
   };
   let d = "";
   for (let i = 0; i < n; i++) {
-    const p = points[i]!, prev = points[(i - 1 + n) % n]!, next = points[(i + 1) % n]!;
-    const a = toward(p, prev), b = toward(p, next);
+    const p = points[i]!,
+      prev = points[(i - 1 + n) % n]!,
+      next = points[(i + 1) % n]!;
+    const a = toward(p, prev),
+      b = toward(p, next);
     d += `${i === 0 ? "M" : "L"} ${at(a)} Q ${at(p)} ${at(b)} `;
   }
   return `${d}Z`;

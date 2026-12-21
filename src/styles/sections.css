@@ -1,0 +1,192 @@
+/* ---- Sections 3–4 and reviews, Apple-style pass ----
+   Each block reads as its own section: full-height, generous space, one heading system
+   (bold tight sans, centred, medium subtitle). The sky gradient behind 3 and 4 is unchanged. */
+.sky-zone .services-section, .sky-zone .team-introduction { min-height: 100svh; display: flex; flex-direction: column; justify-content: center; padding-block: clamp(96px, 12vh, 160px); }
+.sky-zone .services-section > .services-content { width: 100%; }
+.services-content .services-heading { grid-column: 1 / -1; text-align: center; margin-bottom: 24px; }
+.services-heading .clinic-section-title, .team-intro-heading h2, .testimonials-section h2 {
+  font-family: "Noto Sans Armenian Variable", system-ui, sans-serif; font-weight: 700; font-size: clamp(2.5rem, 5vw, 4.5rem); line-height: 1.04; letter-spacing: -.045em; text-wrap: balance; }
+.services-heading > p, .team-heading-copy > p, .testimonials-section .space-y-6 > p {
+  margin-inline: auto; max-width: 34em; font-size: clamp(1.0625rem, 1.4vw, 1.3125rem); font-weight: 500; line-height: 1.4; letter-spacing: -.015em; }
+.services-heading > p { margin-top: 14px; }
+.team-intro-heading h2 { margin-bottom: 14px; }
+
+/* Service cards: frosted white surfaces, roomier, with press feedback. */
+.sky-zone .services-section .service-item:not([data-open="true"]) { background: rgb(255 255 255 / .72); border-color: rgb(255 255 255 / .8); box-shadow: 0 10px 30px -18px rgb(20 40 80 / .35); backdrop-filter: blur(16px) saturate(160%); }
+.sky-zone .services-section .service-trigger { padding: 22px 26px; font-size: 1.0625rem; font-weight: 600; letter-spacing: -.02em; }
+.sky-zone .services-section .service-panel-content { padding: 0 26px 24px; }
+.service-trigger { transition: transform 120ms ease-out; }
+.service-trigger:active { transform: scale(.985); }
+
+/* Team: room above the carousel, soft edges, larger names, a centred pull quote. */
+.sky-zone .team-curve { margin-top: 56px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); }
+.team-curve-caption h3 { font-size: 16px; letter-spacing: -.02em; }
+.team-curve-caption p { font-size: 12.5px; }
+.sky-zone .team-intro-footer { justify-content: center; text-align: center; margin-top: 56px; }
+.sky-zone .team-intro-footer > div { display: flex; flex-direction: column-reverse; align-items: center; gap: 14px; max-width: 40rem; }
+.sky-zone .team-intro-footer blockquote { font-size: clamp(1.125rem, 1.6vw, 1.375rem); font-weight: 500; line-height: 1.45; letter-spacing: -.02em; }
+.sky-zone .team-lead { margin: 0; }
+
+/* Reviews leave the sky gradient for their own light surface. */
+.testimonials-section { background: #f5f5f7; color: var(--hero-ink); padding-block: clamp(96px, 12vh, 160px); --muted-foreground: oklch(0.45 0.01 260); --foreground: var(--hero-ink); }
+.testimonials-section .testimonial-card { background: #fff; border-color: rgb(0 0 0 / .06); }
+.testimonials-section .review-rating { color: var(--hero-ink); }
+
+@media (max-width: 767px) {
+  .sky-zone .services-section, .sky-zone .team-introduction { min-height: 0; padding-block: 80px; }
+  .services-heading > p, .team-heading-copy > p { font-size: 1.0625rem; }
+  .sky-zone .services-section .service-trigger { padding: 16px 14px; font-size: .875rem; }
+  .sky-zone .services-section .service-panel-content { padding: 0 14px 16px; }
+}
+.testimonials-section h2 { font-size: clamp(2.25rem, 3.6vw, 3.25rem); overflow-wrap: normal; word-break: normal; hyphens: none; }
+.testimonials-section .review-rating > span:first-child, .testimonials-section .review-rating svg { color: var(--hero-ink); }
+.testimonials-section .review-rating .fill-primary { fill: #fbbc04; color: #fbbc04; }
+@media (max-width: 767px) {
+  .services-heading .clinic-section-title, .team-intro-heading h2, .testimonials-section h2 { font-size: 2rem; letter-spacing: -.035em; }
+  .sky-zone .services-section .service-trigger { padding: 14px 10px; font-size: 12px; }
+  .sky-zone .services-section .service-trigger > span { overflow-wrap: break-word; hyphens: auto; }
+}
+
+/* Reviews: the same drifting mesh as the hero and story sections, in white with skin and soft red. */
+.testimonials-section { position: relative; isolation: isolate; }
+.reviews-mesh { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.testimonials-section > .reviews-mesh { width: auto; max-width: none; margin: 0; padding: 0; }
+
+
+/* Sections 3–4: titles and subtitles one fifth smaller, team heading lowered 40px, quote one seventh smaller. */
+.services-heading .clinic-section-title, .team-intro-heading h2 { font-size: clamp(2rem, 4vw, 3.6rem); }
+.services-heading > p, .team-heading-copy > p { font-size: clamp(.85rem, 1.12vw, 1.05rem); }
+.sky-zone .team-intro-heading { position: relative; top: 65px; }
+.sky-zone .team-intro-footer { position: relative; top: -50px; }
+.sky-zone .team-intro-footer blockquote { font-size: clamp(.964rem, 1.37vw, 1.18rem); }
+@media (max-width: 767px) {
+  .services-heading .clinic-section-title, .team-intro-heading h2 { font-size: 1.6rem; }
+  .services-heading > p, .team-heading-copy > p { font-size: .85rem; }
+}
+
+/* One type system site-wide, taken from the hero and story sections:
+   Noto Serif Armenian (regular) for headings, Noto Sans Armenian for everything else. */
+body, button, input, select, textarea { font-family: "Noto Sans Armenian Variable", system-ui, sans-serif; }
+.clinic-section-title, .services-heading .clinic-section-title, .team-intro-heading h2, .testimonials-section h2, .faq-section h2, .contact-section h2 {
+  font-family: "Noto Serif Armenian", serif; font-weight: 400; letter-spacing: -.015em; line-height: 1.2; }
+
+/* Sections 3–4: the reference sky, flipped: pale sky at the top through azure and royal blue to indigo at the bottom. */
+.sky-zone { background: linear-gradient(0deg, #3a33c2 0%, #2147e0 9%, #1a6ff2 26%, #2e93fb 46%, #55b3ff 68%, #8bd0ff 88%, #a5dcff 100%); }
+.sky-zone .services-heading .clinic-section-title { color: var(--hero-ink); }
+.sky-zone .services-heading > p { color: oklch(0.23 0.004 260 / .75); }
+
+/* Story + doctors share one pinned mesh; the white top fades as the doctors section arrives. */
+.story-backdrop { position: relative; isolation: isolate; --story-white: 1; }
+.story-backdrop-layer { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.story-backdrop-pin { position: sticky; top: 0; height: 100svh; }
+.story-backdrop-pin::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, #fff 0%, #ffffffd9 22%, #ffffff00 58%); opacity: var(--story-white); }
+.story-backdrop .sx-stage { background: transparent; }
+
+/* Doctors: three columns around a centred portrait, after the reference layout. */
+.doc { --doc-ink: #222326; position: relative; display: flex; align-items: center; min-height: 100svh; padding: clamp(96px, 12vh, 140px) clamp(24px, 5.2vw, 100px); color: var(--doc-ink); }
+.doc-grid { display: grid; width: 100%; grid-template-columns: minmax(0, 1fr) minmax(0, 533px) minmax(0, 1fr); grid-template-rows: auto 1fr auto; column-gap: clamp(28px, 2.7vw, 52px); min-height: min(600px, 70svh); }
+.doc-intro { grid-column: 1; grid-row: 1; }
+.doc-name { margin: 0; font-family: "Noto Sans Armenian Variable", system-ui, sans-serif; font-weight: 400; font-size: clamp(2.25rem, 3.4vw, 3.5rem); line-height: 1.04; letter-spacing: -.045em; }
+.doc-title { display: block; margin-bottom: .1em; font-family: "Noto Serif Armenian", serif; font-style: italic; font-size: .92em; letter-spacing: -.03em; }
+.doc-role { margin: 22px 0 0; font-size: clamp(1rem, 1.2vw, 1.25rem); font-weight: 500; color: rgb(34 35 38 / .8); }
+.doc-specs { grid-column: 1; grid-row: 3; }
+.doc-caption { margin: 0 0 8px; font-size: clamp(.8125rem, .95vw, 1rem); font-weight: 500; letter-spacing: .02em; color: rgb(34 35 38 / .5); }
+.doc-specs ul { display: flex; flex-wrap: wrap; gap: 6px 26px; margin: 0; padding: 0; list-style: none; font-size: clamp(.9375rem, 1.1vw, 1.1875rem); font-weight: 500; color: rgb(34 35 38 / .8); }
+.doc-photo { grid-column: 2; grid-row: 1 / 4; margin: 0; overflow: hidden; border-radius: 22px; aspect-ratio: 533 / 600; background: #d9d9dc; }
+.doc-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.doc-bio { grid-column: 3; grid-row: 1; max-width: 27em; margin: 4px 0 0; font-size: clamp(.9375rem, 1.1vw, 1.1875rem); font-weight: 400; line-height: 1.45; letter-spacing: -.02em; color: rgb(34 35 38 / .8); }
+.doc-count { grid-column: 3; grid-row: 3; align-self: end; margin: 0; font-size: clamp(1rem, 1.15vw, 1.25rem); font-weight: 500; font-variant-numeric: tabular-nums; }
+.doc-next { position: absolute; right: clamp(24px, 5.2vw, 100px); bottom: max(clamp(96px, 12vh, 140px), calc(50% - min(300px, 35svh))); display: grid; place-items: center; width: clamp(88px, 6.5vw, 124px); aspect-ratio: 1; border: 1px solid rgb(34 35 38 / .3); border-radius: 50%; background: transparent; color: var(--doc-ink); transition: transform 300ms cubic-bezier(.16, 1, .3, 1), border-color 300ms ease; }
+.doc-next-arrows { position: relative; display: flex; width: 28px; height: 28px; overflow: hidden; }
+.doc-next-arrows svg { flex: 0 0 28px; width: 28px; height: 28px; transform: translateX(-100%); transition: transform 600ms cubic-bezier(.16, 1, .3, 1); }
+.doc-next:active { transform: scale(.96); }
+@media (hover: hover) and (pointer: fine) {
+  .doc-next:hover { border-color: var(--doc-ink); }
+  .doc-next:hover .doc-next-arrows svg { transform: translateX(0); }
+}
+.doc-next:focus-visible .doc-next-arrows svg { transform: translateX(0); }
+@media (max-width: 900px) {
+  .doc { min-height: 0; padding: 96px 20px; }
+  .doc-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; row-gap: 22px; min-height: 0; }
+  .doc-intro, .doc-specs, .doc-photo, .doc-bio, .doc-count { grid-column: 1; grid-row: auto; }
+  .doc-photo { order: 2; }
+  .doc-bio { order: 3; }
+  .doc-specs { order: 4; }
+  .doc-count { order: 5; }
+  .doc-next { right: 20px; bottom: 90px; width: 72px; }
+}
+@media (min-width: 901px) { .doc-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 480px) minmax(0, 1fr); } }
+.doc-name { font-size: clamp(2rem, 2.5vw, 3.25rem); }
+
+/* Doctor arrows: back slides in from the second profile; forward leaves on the last one. */
+.doc-nav { position: absolute; right: clamp(24px, 5.2vw, 100px); bottom: max(clamp(96px, 12vh, 140px), calc(50% - min(300px, 35svh))); display: flex; gap: 14px; }
+.doc .doc-nav .doc-arrow { position: static; transition: transform 300ms cubic-bezier(.16, 1, .3, 1), border-color 300ms ease, opacity 250ms cubic-bezier(.23, 1, .32, 1), scale 250ms cubic-bezier(.23, 1, .32, 1); }
+.doc-prev .doc-next-arrows { transform: scaleX(-1); }
+.doc-arrow[data-shown="false"] { opacity: 0; scale: .9; pointer-events: none; }
+.doc-prev[data-shown="false"] { width: 0; margin-right: -14px; border-width: 0; }
+.doc-next[data-shown="false"] { display: none; }
+.doc-arrow:disabled { cursor: default; }
+@media (max-width: 900px) { .doc-nav { right: 20px; bottom: 90px; } }
+.doc .doc-nav .doc-arrow { display: grid; place-items: center; width: clamp(88px, 6.5vw, 124px); aspect-ratio: 1; padding: 0; border: 1px solid rgb(34 35 38 / .3); border-radius: 50%; background: transparent; color: var(--doc-ink); }
+.doc .doc-nav .doc-prev[data-shown="false"] { width: 0; margin-right: -14px; border-width: 0; }
+.doc .doc-nav .doc-next[data-shown="false"] { display: none; }
+.doc-arrow:active { transform: scale(.96); }
+@media (hover: hover) and (pointer: fine) {
+  .doc-arrow:hover { border-color: var(--doc-ink); }
+  .doc-arrow:hover .doc-next-arrows svg { transform: translateX(0); }
+}
+.doc-arrow:focus-visible .doc-next-arrows svg { transform: translateX(0); }
+@media (max-width: 900px) { .doc .doc-nav .doc-arrow { width: 72px; } }
+
+/* ---- Doctors: alignment pass ----
+   The photo sets the block's height; the top row (name, bio) sits on its top edge and the bottom
+   row (specialties, counter, arrows) on its bottom edge, so all three columns share two lines. */
+.doc-grid { min-height: 0; grid-template-rows: auto 1fr auto; align-items: start; }
+.doc-photo { position: relative; grid-row: 1 / 4; }
+.doc-specs, .doc-foot { align-self: end; }
+.doc-bio { margin: 0; }
+.doc-name { line-height: 1.08; }
+.doc-title { line-height: 1; }
+.doc-role { margin-top: 18px; }
+.doc-foot { grid-column: 3; grid-row: 3; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.doc-count { grid-column: auto; grid-row: auto; display: flex; line-height: 1; padding-bottom: 2px; }
+.doc .doc-nav { position: static; display: flex; gap: 12px; }
+.doc .doc-nav .doc-prev[data-shown="false"] { margin-right: -12px; }
+.doc-specs ul { gap: 4px 22px; }
+
+/* Rolling text, the hero tagline's motion: each letter (or word) rolls through its own mask. */
+.roll { position: relative; display: inline-block; vertical-align: top; }
+.roll-line { display: inline; }
+.roll-line[data-mode="out"] { position: absolute; inset: 0; pointer-events: none; }
+.roll-word { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .14em; margin-bottom: -.14em; white-space: nowrap; }
+.roll-char { display: inline-block; white-space: pre; }
+.roll { --roll-from: 112%; --roll-to: -112%; }
+.roll[data-dir="prev"] { --roll-from: -112%; --roll-to: 112%; }
+.roll-line[data-mode="in"] .roll-char { animation: roll-in 620ms cubic-bezier(.23, 1, .32, 1) both; animation-delay: calc(var(--i) * 16ms + var(--d)); }
+.roll-line[data-mode="out"] .roll-char { animation: roll-out 420ms cubic-bezier(.77, 0, .175, 1) both; animation-delay: calc(var(--i) * 10ms); }
+@keyframes roll-in { from { transform: translateY(var(--roll-from)); } }
+@keyframes roll-out { to { transform: translateY(var(--roll-to)); } }
+
+/* Portrait slides through its frame with the same rhythm. */
+.doc-photo img { position: absolute; inset: 0; }
+.doc-photo { --photo-from: 100%; --photo-to: -30%; }
+.doc-photo[data-dir="prev"] { --photo-from: -100%; --photo-to: 30%; }
+.doc-photo img[data-mode="in"] { z-index: 1; animation: photo-in 820ms cubic-bezier(.77, 0, .175, 1) both; }
+.doc-photo img[data-mode="out"] { animation: photo-out 820ms cubic-bezier(.77, 0, .175, 1) both; }
+@keyframes photo-in { from { transform: translateY(var(--photo-from)); } }
+@keyframes photo-out { to { transform: translateY(var(--photo-to)); filter: brightness(.85); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .roll-line[data-mode="in"] .roll-char, .doc-photo img[data-mode="in"] { animation: roll-fade 240ms ease both; }
+  .roll-line[data-mode="out"], .doc-photo img[data-mode="out"] { display: none; }
+  @keyframes roll-fade { from { opacity: 0; } }
+}
+
+@media (max-width: 900px) {
+  .doc-photo { grid-row: auto; }
+  .doc-foot { grid-column: 1; grid-row: auto; order: 5; }
+  .doc .doc-nav .doc-arrow { width: 64px; }
+}
+/* Each rolling block spans its container, so the outgoing text wraps exactly as it did on screen. */
+.doc .roll { display: block; }
+.doc-count .roll { display: inline-block; }

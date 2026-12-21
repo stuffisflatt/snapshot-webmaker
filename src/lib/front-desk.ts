@@ -8,8 +8,8 @@
  * fields, and never ask for the row back (`Prefer: return=minimal`).
  */
 
-const SUPABASE_URL = "https://hcxsgaofpczelvzijqrz.supabase.co";
-const SUPABASE_KEY = "sb_publishable_C7zRPA_0_KsNG583UlKwfA_j_WzCQAs"; // public key: it can only ADD bookings
+const SUPABASE_URL = import.meta.env["VITE_FRONT_DESK_URL"];
+const SUPABASE_KEY = import.meta.env["VITE_FRONT_DESK_PUBLIC_KEY"];
 
 export type FrontDeskChannel = "whatsapp" | "viber" | "call";
 export type FrontDeskBooking = {
@@ -33,13 +33,21 @@ export function isoDay(key: string): string | undefined {
 
 /** The page language if the app knows it, else Armenian. */
 export function pageLang(): FrontDeskBooking["lang"] {
-  const l = (typeof document !== "undefined" ? document.documentElement.lang : "hy").slice(0, 2).toLowerCase();
+  const l = (typeof document !== "undefined" ? document.documentElement.lang : "hy")
+    .slice(0, 2)
+    .toLowerCase();
   return l === "ru" || l === "en" ? l : "hy";
 }
 
 /** Builds the row within the database's limits (name 1–80, phone 6–25, service ≤ 60). */
 export function frontDeskBooking(input: {
-  clinicId: string; name: string; phone: string; channel: FrontDeskChannel; dayKey?: string; window?: string; service?: string;
+  clinicId: string;
+  name: string;
+  phone: string;
+  channel: FrontDeskChannel;
+  dayKey?: string;
+  window?: string;
+  service?: string;
 }): FrontDeskBooking {
   const body: FrontDeskBooking = {
     clinic_id: input.clinicId,
@@ -51,7 +59,8 @@ export function frontDeskBooking(input: {
   };
   const day = input.dayKey ? isoDay(input.dayKey) : undefined;
   if (day) body.call_day = day;
-  if (input.window && WINDOWS.includes(input.window)) body.call_window = input.window as "morning" | "midday" | "evening";
+  if (input.window && WINDOWS.includes(input.window))
+    body.call_window = input.window as "morning" | "midday" | "evening";
   if (input.service?.trim()) body.service = input.service.trim().slice(0, 60);
   return body;
 }
@@ -62,20 +71,34 @@ export function frontDeskBooking(input: {
  */
 export async function sendToFrontDesk(
   body: FrontDeskBooking,
-  { retryDelay = 1500, fetchImpl = globalThis.fetch }: { retryDelay?: number; fetchImpl?: typeof fetch } = {},
+  {
+    retryDelay = 1500,
+    fetchImpl = globalThis.fetch,
+  }: { retryDelay?: number; fetchImpl?: typeof fetch } = {},
 ): Promise<boolean> {
+  if (import.meta.env["VITE_BOOKING_ENABLED"] !== "true") return false;
+  if (!SUPABASE_URL && !SUPABASE_KEY) return true; // Optional mirror disabled.
+  if (!SUPABASE_URL || !SUPABASE_KEY) return false;
   for (let attempt = 0; attempt < 2; attempt++) {
-    if (attempt) await new Promise(r => setTimeout(r, retryDelay));
+    if (attempt) await new Promise((r) => setTimeout(r, retryDelay));
     try {
       const res = await fetchImpl(`${SUPABASE_URL}/rest/v1/requests`, {
         method: "POST",
-        headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json", Prefer: "return=minimal" },
+        headers: {
+          apikey: SUPABASE_KEY,
+          "Content-Type": "application/json",
+          Prefer: "return=minimal",
+        },
         body: JSON.stringify(body),
         keepalive: true,
+        signal: AbortSignal.timeout(7000),
       });
       if (res.ok) return true;
       // 4xx: the database refused this booking; sending it again won't help.
-      if (res.status >= 400 && res.status < 500) { console.error("front-desk:", res.status, await res.text()); return false; }
+      if (res.status >= 400 && res.status < 500) {
+        console.error("front-desk:", res.status, await res.text());
+        return false;
+      }
     } catch (err) {
       console.error("front-desk:", err);
     }

@@ -1,0 +1,657 @@
+/* Treatment steps: a minimal, editorial spread on Apple's light grey. No rounded corners:
+   the video is a sharp 16:9 rectangle pinned in place, four clinic photos rise into the
+   row beneath it, and the step text sits in a column to the right, top-aligned with the
+   video. The motion itself is driven per frame from src/lib/story-motion.ts. */
+.sx { position: relative; height: 360svh; background: #f5f5f7; color: #1d1d1f; overflow-anchor: none; }
+.sx-stage { background: #f5f5f7; position: sticky; top: 0; height: 100svh; overflow: hidden; display: grid; align-content: center; padding: 104px clamp(32px, 6vw, 96px) 40px; }
+/* A linear shade, darkest on the left under the media, drifting slowly with the
+   scroll. It is its own oversized layer moved by transform only, so nothing repaints. */
+.sx-shade { position: absolute; inset: -30%; pointer-events: none; background: linear-gradient(112deg, #bfbfc4 0%, #d6d6da 28%, #eaeaee 56%, #f5f5f7 80%); will-change: transform; }
+.sx-grid { position: relative; z-index: 1; display: grid; align-items: start; grid-template-columns: clamp(360px, 38vw, 600px) minmax(240px, 330px); column-gap: clamp(36px, 4.5vw, 72px); row-gap: 8px; justify-content: center; }
+/* Media sit in a white mount: 9px frame, 12px outer corners, inner corners 4px (outer minus frame) so the curves nest. */
+/* The white mount is one frame that deforms: it first pours down from the video's bottom
+   edge to wrap the first photo, then the same piece stretches left to right across the
+   others in turn. A clip-path inset with rounded corners shapes it, so its corners stay
+   round while it moves. Photos arrive bare and settle into it. */
+.sx-media { grid-column: 1; grid-row: 1; align-self: start; filter: drop-shadow(0 10px 18px rgb(0 0 0 / .07)); }
+.sx-video { padding: 9px; background: #fff; border-radius: 12px; }
+.sx-video video { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 4px; background: #e8e8ed; }
+
+/* Photo row: four portrait frames, flush with the video's width. They start a full screen
+   below and squash and stretch from their bottom edge as they land. */
+.sx-photos { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.sx-ext { position: absolute; inset: 0; background: #fff; clip-path: inset(0 100% 100% 0 round 0 0 12px 12px); will-change: clip-path; }
+.sx-photo { position: relative; margin: 0; padding: 0 4.5px 9px; transform: translate3d(0, 100vh, 0); transform-origin: 50% 100%; will-change: transform; }
+/* Three photos fill the right three slots; the first slot stays open, so the video keeps
+   its rounded bottom-left corner and the frame ends in a corner of its own. */
+.sx-photo:first-of-type { grid-column-start: 2; padding-left: 9px; }
+.sx-photo:last-of-type { padding-right: 9px; }
+/* Inner corner where the frame turns back under the video: a white square with a 12px
+   quarter-circle cut, matching the outer corners. Placed per frame. */
+.sx-fillet { position: absolute; left: 0; top: 0; width: 12px; height: 12px; background: #fff; -webkit-mask: radial-gradient(circle at 0 100%, transparent 11.5px, #000 12px); mask: radial-gradient(circle at 0 100%, transparent 11.5px, #000 12px); opacity: 0; pointer-events: none; will-change: transform; }
+.sx-photo img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 4px; background: #e8e8ed; }
+
+/* Text column: a fixed label, then one step at a time. Every line lives in its own mask
+   and slides up into it; the padding gives the small overshoot room to breathe. */
+.sx-text { grid-column: 2; grid-row: 1; align-self: start; min-width: 0; display: flex; flex-direction: column; }
+.sx-label { margin: 0 0 20px; font-size: 13px; font-weight: 500; letter-spacing: .01em; color: #86868b; }
+.sx-steps { position: relative; height: 16.5rem; }
+.sx-step { position: absolute; inset: 0; }
+.sx-line { overflow: hidden; padding-top: .14em; margin-top: -.14em; }
+/* Spacing lives between the masks, never inside them, so a lifted line clears its mask completely. */
+.sx-line + .sx-line { margin-top: calc(12px - .14em); }
+.sx-line > * { display: block; transform: translate3d(0, 110%, 0); transform-origin: 50% 100%; will-change: transform; }
+/* The large italic numeral is the accent; the serif title and the quiet sans line follow. */
+.sx-num { font-family: "Instrument Serif", serif; font-style: italic; font-size: clamp(48px, 4.6vw, 72px); font-weight: 400; line-height: .9; letter-spacing: -.02em; color: #1d1d1f; }
+.sx-title { margin: 0; font-family: "Noto Serif Armenian", serif; font-size: clamp(21px, 1.8vw, 28px); font-weight: 400; line-height: 1.2; letter-spacing: -.015em; text-wrap: balance; }
+.sx-desc { margin: 0; max-width: 30em; font-size: 13px; line-height: 1.6; color: #6e6e73; }
+/* What each step includes: small outlined tags, transparent, hairline grey, quiet type. */
+.sx-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 0; padding: 0; list-style: none; }
+.sx-tag { padding: 4px 10px; border: 1px solid rgb(0 0 0 / .14); border-radius: 8px; font-size: 11.5px; line-height: 1.3; color: #6e6e73; white-space: nowrap; }
+
+/* Progress: three hairline bars level with the bottom of the photo row; the current step's
+   bar is full length and dark, the others short and faint (scale and opacity only). */
+.sx-bars { margin-top: 20px; display: flex; gap: 8px; }
+.sx-bars i { width: 44px; height: 2px; background: #1d1d1f; transform-origin: 0 50%; transform: scaleX(.35); opacity: .3; }
+.sx-bars i:first-child { transform: none; opacity: 1; }
+
+/* Phones: a simple stack for now (video, photos, text, bars); not yet designed. */
+@media (max-width: 767px) {
+  .sx { height: 300svh; }
+  .sx-stage { align-content: start; padding: 84px 20px 24px; }
+  .sx-grid { grid-template-columns: minmax(0, 1fr); row-gap: 8px; }
+  .sx-media, .sx-text { grid-column: 1; grid-row: auto; }
+  .sx-text { margin-top: 20px; }
+  .sx-label { margin-bottom: 16px; }
+  .sx-steps { height: 14rem; }
+  .sx-num { font-size: 48px; }
+  .sx-bars { margin-top: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sx-photo, .sx-line > * { transform: none; }
+}
+
+/* Large screens (around 1920x1080): the whole spread steps down about a sixth so it keeps
+   the same proportion to the screen as it has at laptop sizes. */
+@media (min-width: 1680px) {
+  .sx-grid { grid-template-columns: 500px 280px; column-gap: 64px; }
+  .sx-label { font-size: 12px; margin-bottom: 22px; }
+  .sx-steps { height: 14rem; }
+  .sx-num { font-size: 60px; }
+  .sx-title { font-size: 23px; }
+  .sx-desc { font-size: 12.5px; }
+  .sx-bars i { width: 32px; }
+}
+
+/* Team, desktop: portraits on the inside of a cylinder (geometry in src/lib/curved-carousel.ts).
+   Each card fills the band and is cut to its rounded quad per frame; the portrait, shade
+   and caption inside are moved by transform only. Cards run off the section edges. */
+.team-curve { display: none; position: relative; width: 100%; overflow: hidden; cursor: url("/cursor-grab.svg") 14 14, grab; touch-action: pan-y; user-select: none; }
+.team-curve[data-dragging="true"] { cursor: url("/cursor-grabbing.svg") 14 14, grabbing; }
+.team-curve-card { position: absolute; inset: 0; margin: 0; background: #171717; will-change: clip-path; }
+.team-curve-media { position: absolute; left: 0; top: 0; max-width: none; object-fit: cover; transform-origin: 0 0; will-change: transform; pointer-events: none; }
+.team-curve-shade { position: absolute; left: 0; top: 0; transform-origin: 0 0; background: linear-gradient(to top, rgb(0 0 0 / .72), rgb(0 0 0 / .35) 55%, transparent); will-change: transform; }
+.team-curve-caption { position: absolute; left: 0; top: 0; color: #f5f5f5; will-change: transform; }
+.team-curve-caption h3 { font-size: 14px; font-weight: 600; line-height: 1.25; }
+.team-curve-caption p { margin-top: 4px; font-size: 11.5px; color: #c0c0c0; line-height: 1.35; }
+@media (min-width: 768px) {
+  .team-curve { display: block; margin: 8px 0 0; }
+  .team-marquee-phone { display: none; }
+}
+
+/* Reviews inherit the shared clinic theme rather than introducing a separate palette. */
+.testimonials-section { background: var(--clinic-dark); color: var(--clinic-light); }
+.testimonials-section .review-rating { background: transparent; color: var(--foreground); border-bottom: 1px solid var(--border); border-radius: 0; padding: 0 0 24px; }
+@media (hover: hover) and (pointer: fine) { .testimonials-section .review-rating:hover { color: var(--primary); } }
+.testimonials-section h2 { font-family: "Noto Serif Armenian", serif; font-weight: 400; letter-spacing: 0; }
+@media (min-width: 768px) { .testimonials-section > div { width: calc(100% - var(--page-gutter) * 2); max-width: var(--content-width); margin-inline: auto; padding-inline: 0; } }
+/* Reviews: the heading group sits flush right, against the rating and card column. */
+@media (min-width: 768px) {
+  .testimonials-section .space-y-6 { text-align: right; }
+  .testimonials-section .space-y-6 > p { margin-left: auto; }
+  .testimonials-section .space-y-6 > .flex { justify-content: flex-end; }
+}
+/* Reviews: the two columns form one centred group with a single, generous gutter
+   between them, so the composition sits balanced on the page's axis. */
+@media (min-width: 768px) {
+  .testimonials-section .grid { max-width: 1000px; margin-inline: auto; column-gap: clamp(48px, 6vw, 88px); align-items: center; }
+  .testimonials-section .grid > div:last-child { margin-right: 0; }
+}
+
+/* Story section, dark: a deep graphite page with a visible diagonal glow, white type.
+   Apple's dark label scale: primary #f5f5f7, secondary ~72%, tertiary ~55%. */
+.sx, .sx-stage { background: #141416; color: #f5f5f7; }
+.sx-shade { background: linear-gradient(112deg, #3c3c41 0%, #2b2b2f 28%, #1d1d20 56%, #141416 80%); }
+.sx-label { color: rgb(235 235 245 / .55); }
+.sx-num, .sx-title { color: #f5f5f7; }
+.sx-desc { color: rgb(235 235 245 / .72); }
+.sx-tag { border-color: rgb(255 255 255 / .22); color: rgb(235 235 245 / .72); }
+.sx-media { filter: drop-shadow(0 14px 28px rgb(0 0 0 / .45)); }
+/* No gradient: one flat Apple dark surface (#161617, as on apple.com's dark sections);
+   the framed video and white type carry the section. */
+.sx, .sx-stage { background: #161617; }
+.sx-shade { display: none; }
+/* Video quality and corners: no filter above the video (a filter forces slow,
+   blurry scaling of every frame), so the frame casts a plain box-shadow instead; and
+   the video is clipped with clip-path, which Chrome honours even while it plays,
+   so all four corners stay round. */
+.sx-media { filter: none; }
+.sx-video { box-shadow: 0 14px 28px rgb(0 0 0 / .45); }
+.sx-video video { clip-path: inset(0 round 4px); }
+/* The mount around the video: Apple's light grey instead of white, softer on the dark page. */
+.sx-video { background: #b4b4b8; }
+
+/* Section title as an editorial kicker: a large, thin serif that hangs off the video's
+   top-left corner, mostly above it and just into it. Difference blending keeps it legible
+   where it crosses the bright footage. */
+.sx-media { position: relative; }
+.sx-kicker { position: absolute; z-index: 2; left: -22%; top: 0; margin: 0; transform: translateY(-78%); font-family: "Noto Serif Armenian", serif; font-weight: 200; font-size: clamp(48px, 4.6vw, 88px); line-height: 1; letter-spacing: -.02em; white-space: nowrap; color: #fff; mix-blend-mode: difference; pointer-events: none; }
+@media (max-width: 767px) { .sx-kicker { position: static; transform: none; margin: 0 0 12px; font-size: 40px; mix-blend-mode: normal; } }
+
+/* Section signature: "Փուլերը" in Tumanian's Handwriting (Ruben Tarumian, after Hovhannes
+   Tumanyan's own hand; free for commercial use), tilted like a signature across the video's
+   top-left corner. Difference blending keeps it legible over the bright footage. */
+@font-face { font-family: "Tumanian Handwriting"; src: url("/fonts/tumanian-dzeragir.ttf") format("truetype"); font-display: swap; }
+.sx-kicker { left: -18%; transform: translateY(-55%) rotate(-7deg); transform-origin: 0 100%; font-family: "Tumanian Handwriting", cursive; font-weight: 400; font-size: clamp(64px, 7vw, 112px); letter-spacing: 0; }
+@media (max-width: 767px) { .sx-kicker { transform: rotate(-5deg); transform-origin: 0 100%; font-size: 52px; } }
+.sx-kicker { color: #c7c7cc; mix-blend-mode: difference; }
+/* Signature font: Poqrik dzeragir (fonter.am, free for commercial and personal use). */
+@font-face { font-family: "Poqrik Dzeragir"; src: url("/fonts/poqrik-dzeragir.ttf") format("truetype"); font-display: swap; }
+.sx-kicker { font-family: "Poqrik Dzeragir", cursive; }
+/* Signature: 1.5x smaller, sitting fully on the page above the video (no overlap). */
+.sx-kicker { font-size: clamp(43px, 4.67vw, 75px); transform: translateY(-118%) rotate(-7deg); }
+/* Back to Tumanian's Handwriting at its earlier size, still sitting fully above the video. */
+.sx-kicker { font-family: "Tumanian Handwriting", cursive; font-size: clamp(64px, 7vw, 112px); }
+
+/* Hero lettering after the swash-capital style: each word opens with a large Pinyon Script
+   capital (free, Google Fonts) that dips below the baseline and tucks under the tall,
+   condensed Instrument Serif letters that follow. Both words are upright. */
+.clinic-headline .swash { font-family: "Pinyon Script", cursive; font-weight: 400; font-style: normal; font-size: 1.5em; line-height: 0; letter-spacing: 0; vertical-align: -0.1em; margin-right: 0.2em; position: relative; z-index: 1; }
+
+/* Swash capitals: a touch smaller, set close enough that each one just meets the letter
+   after it, the way a swash capital connects in print. */
+.clinic-headline .swash { font-size: 1.38em; vertical-align: -0.09em; margin-right: 0.1em; }
+/* PC uses the phone's treatment: one white headline in difference mode, dark over the
+   light half and light over the film. */
+@media (min-width: 601px) {
+  .clinic-headline { color: #fff; mix-blend-mode: difference; }
+  .clinic-headline-light { display: none; }
+}
+
+
+/* Hero lettering, pairing 3: Mrs Saint Delafield pen-script capitals with Cormorant for the
+   rest (both free, Google Fonts). The fine script capital is drawn small in its em box, so
+   it is set larger, dropped below the baseline and tucked under the next letter. */
+.clinic-headline { font-family: "Cormorant", "Noto Serif Armenian", serif; font-weight: 500; letter-spacing: -.035em; }
+.clinic-headline .swash { font-family: "Mrs Saint Delafield", cursive; font-size: 2em; vertical-align: -0.15em; margin-right: 0.14em; }
+
+/* Hero lettering, lowercase in Nyght Serif italic (Maksym Kobuzan, SIL Open Font License;
+   licence in public/fonts/nyght-serif-LICENSE.txt). Regular 400 / Medium 500. */
+@font-face { font-family: "Nyght Serif"; src: url("/fonts/nyght-serif-regular-italic.otf") format("opentype"); font-weight: 400; font-style: italic; font-display: block; }
+@font-face { font-family: "Nyght Serif"; src: url("/fonts/nyght-serif-medium-italic.otf") format("opentype"); font-weight: 500; font-style: italic; font-display: block; }
+.clinic-headline { font-family: "Nyght Serif", "Cormorant", serif; font-style: italic; font-weight: 400; letter-spacing: -.02em; }
+/* Headline 1.5x smaller across sizes. */
+.clinic-headline { font-size: clamp(77px, 8.27vw, 173px); }
+@media (max-width: 900px) { .clinic-headline { font-size: 8.67vw; } }
+@media (max-width: 600px) { .clinic-headline { font-size: 13.3vw; } }
+/* Headline centred optically in the space between the menu bar and the buttons. */
+.clinic-headline { top: 42.8%; transform: translateY(-50%); }
+@media (max-width: 600px) { .clinic-headline { top: 40%; } }
+/* Swash capitals: smaller, tucked under the following letters. They sit behind the
+   lowercase (painted first, no stacking lift), so the overlap never hides a letter. */
+.clinic-headline .swash { font-size: 1.62em; vertical-align: -0.12em; margin-right: -0.01em; position: static; z-index: auto; }
+/* Headline tracking: opened slightly so the italic letters breathe at display size. */
+.clinic-headline { letter-spacing: .03em; }
+.clinic-headline .swash { letter-spacing: 0; }
+/* Second line ("Dental Clinic") set smaller than the name, as a subline. */
+.clinic-headline > span:last-child { font-size: .72em; margin-top: .1em; }
+/* "Dental Clinic" in Borel (Rosa Wagner, SIL Open Font License, Google Fonts): a rounded
+   handwriting with tall loops, so it is set smaller with tight leading to sit under the name. */
+.clinic-headline span.clinic-headline-sub { font-family: "Borel", cursive; font-style: normal; font-weight: 400; font-size: .4em; line-height: 1; letter-spacing: 0; margin-top: .35em; }
+
+/* Headline: "Alphastom" 1.25x larger; the Borel subline keeps its earlier size (0.4 / 1.25). */
+.clinic-headline { font-size: clamp(96px, 10.34vw, 216px); }
+@media (max-width: 900px) { .clinic-headline { font-size: 10.84vw; } }
+@media (max-width: 600px) { .clinic-headline { font-size: 16.6vw; } }
+.clinic-headline span.clinic-headline-sub { font-size: .32em; }
+
+/* "Dental Clinic": DT Nightingale Light (Death of Typography, SIL Open Font License;
+   licence in public/fonts/dt-nightingale-LICENSE.txt), right-aligned under the end of
+   "Alphastom" like a signature line (placement B). */
+@font-face { font-family: "DT Nightingale"; src: url("/fonts/dt-nightingale-light.otf") format("opentype"); font-weight: 300; font-style: normal; font-display: swap; }
+.clinic-headline span.clinic-headline-sub { font-family: "DT Nightingale", "Cormorant", serif; font-weight: 300; font-size: .36em; letter-spacing: .02em; margin-top: .3em; }
+@media (min-width: 601px) { .clinic-headline span.clinic-headline-sub { text-align: right; padding-right: 26%; } }
+
+/* Headline as one centred block that hugs its widest line, so "Dental Clinic" can align
+   exactly to the right edge of "Alphastom". The subline is a plain, quiet sans at a small
+   size, lightly tracked, with a clear gap under the name. */
+@media (min-width: 601px) {
+  .clinic-headline { left: 50%; width: max-content; transform: translate(-50%, -50%); }
+}
+.clinic-headline span.clinic-headline-sub { font-family: "Noto Sans Armenian Variable", system-ui, sans-serif; font-style: normal; font-weight: 500; font-size: .17em; letter-spacing: .06em; line-height: 1.2; margin-top: .9em; }
+@media (min-width: 601px) { .clinic-headline span.clinic-headline-sub { text-align: right; padding-right: .2em; } }
+/* Subline tucked closer under the name and set in from its right edge. */
+.clinic-headline span.clinic-headline-sub { margin-top: .25em; }
+@media (min-width: 601px) { .clinic-headline span.clinic-headline-sub { padding-right: 1.4em; } }
+.clinic-headline span.clinic-headline-sub { font-weight: 300; }
+
+/* Palette hero (PC): tan field on the left, red headline where it sits on the field,
+   and the difference overlay only where it crosses the video. Both copies share one box,
+   centred on the seam, so clipping each at 50% splits them exactly at the video edge. */
+@media (min-width: 601px) {
+  .clinic-hero { background: var(--hero-field); }
+  .clinic-hero::before { background: var(--hero-field); }
+  .clinic-hero-dots { fill: var(--hero-dot); opacity: 1; }
+  .clinic-headline { color: var(--hero-ink); mix-blend-mode: normal; clip-path: inset(-50% 50% -50% -50%); }
+  .clinic-headline.clinic-headline-light { display: block; color: #fff; mix-blend-mode: difference; clip-path: inset(-50% -50% -50% 50%); }
+  .clinic-location, .clinic-location > span, .clinic-location small { color: var(--hero-ink); }
+  .clinic-hero-cta-book { background: var(--hero-ink); border-color: var(--hero-ink); }
+  .clinic-hero-cta-book { color: var(--hero-field); }
+  .clinic-hero-cta-book:hover { color: var(--hero-ink); }
+  /* Lift the corner notes clear of the screen edge and the facts panel below. */
+  .clinic-location, .clinic-hero-note { bottom: 9%; }
+  /* A larger swash A, set a touch further from the "l" so the loops still breathe. */
+  .clinic-headline .swash { font-size: 1.9em; vertical-align: -0.12em; margin-right: .04em; }
+}
+
+/* "Alph" ends and "astom" begins exactly on the video seam: two equal columns around
+   the centre, so no letter is ever split between the red and the difference overlay. */
+.clinic-headline > span.hl-row { display: grid; grid-template-columns: 1fr 1fr; column-gap: 0; font-size: 1em; margin: 0; }
+.clinic-headline .hl-left { justify-self: end; }
+.clinic-headline .hl-right { justify-self: start; }
+.clinic-headline span.clinic-headline-sub { display: block; }
+/* Per clinic (headline.center): a name whose halves differ in width is centred as a whole. */
+.clinic-headline > span.hl-row.hl-center { grid-template-columns: auto auto; }
+/* Per clinic (headline.plainInitial): the first letter in the name's own font. */
+/* Per clinic (headline.scale): a larger name; the subline is divided back to its own size. */
+.clinic-headline > span.hl-row { font-size: calc(1em * var(--hl-scale, 1)); }
+.clinic-headline .hl-row span.clinic-headline-sub { font-size: calc(.17em / var(--hl-scale, 1)); }
+.clinic-headline .swash.swash-plain { font-family: inherit; font-style: inherit; font-size: 1em; line-height: inherit; vertical-align: baseline; margin-right: 0; }
+
+/* Without the top menu, the headline and the two buttons read as one group, centred a touch
+   above the middle (optical centre, about 46-47% of the screen). The buttons hang from the
+   headline by a gap tied to its size, so the pair keeps its proportions at every width. */
+@media (min-width: 601px) {
+  .clinic-hero { --hl-size: clamp(96px, 10.34vw, 216px); }
+  .clinic-headline { top: 45svh; }
+  .clinic-hero-ctas { top: calc(45svh + var(--hl-size) * 1 - 30px); bottom: auto; }
+}
+
+/* Hero buttons: much softer corners, a near-capsule. */
+.clinic-hero-cta { border-radius: 22px; }
+
+/* One surface, type scale and spacing rhythm from the facts through the footer. */
+.testimonials-section, .faq-section, .contact-section, .clinic-footer {
+  --background: var(--clinic-dark);
+  --foreground: var(--clinic-light);
+  --card: var(--clinic-surface);
+  --card-foreground: var(--clinic-light);
+  --muted: var(--clinic-surface);
+  --muted-foreground: var(--clinic-secondary);
+  --primary: var(--clinic-pewter);
+  --primary-deep: var(--clinic-light);
+  --primary-foreground: var(--clinic-dark);
+  --primary-soft: var(--clinic-surface);
+  --secondary: var(--clinic-surface);
+  --secondary-foreground: var(--clinic-light);
+  --accent: var(--clinic-line);
+  --accent-foreground: var(--clinic-light);
+  --border: var(--clinic-line);
+  --input: var(--clinic-line);
+  --sky-foreground: var(--clinic-light);
+  background: var(--background);
+  color: var(--foreground);
+}
+.clinic-page { --section-space: 5rem; --content-width: 70rem; --page-gutter: 1.25rem; }
+.clinic-section-title { font-size: 2.75rem; letter-spacing: 0; line-height: 1.32; }
+.services-section .service-item { background: var(--card); border-color: var(--border); color: var(--foreground); }
+.services-section .service-item[data-open="true"] { background: var(--clinic-light); border-color: var(--clinic-light); color: var(--clinic-dark); --muted-foreground: oklch(0.44 0.006 250); }
+.services-section .service-item[data-open="true"] .service-chevron { color: var(--clinic-dark); }
+.services-section .btn-primary { background: var(--clinic-dark); color: var(--clinic-light); }
+@media (hover: hover) and (pointer: fine) { .services-section .btn-primary:hover { background: var(--clinic-line); } }
+.team-heading-copy > p, .team-intro-footer blockquote, .team-lead span,
+.team-profile-caption p, .team-curve-caption p { color: var(--muted-foreground); }
+.team-profile-photo, .team-curve-card { background: var(--card); }
+.team-marquee::before { background: linear-gradient(to right, var(--background), transparent); }
+.team-marquee::after { background: linear-gradient(to left, var(--background), transparent); }
+.team-bottom-decoration { color: var(--card); }
+.sx-label, .sx-desc, .sx-tag { color: var(--muted-foreground); }
+.sx-tag { border-color: var(--border); }
+.sx-num, .sx-title { color: var(--foreground); }
+.sx-video, .sx-ext, .sx-fillet { background: oklch(0.79 0.015 250); }
+.testimonials-section { padding-block: var(--section-space); }
+.testimonials-section > div, .faq-content, .contact-content {
+  width: calc(100% - var(--page-gutter) * 2); max-width: var(--content-width); margin-inline: auto; padding-inline: 0;
+}
+.testimonials-section .space-y-6 > p { font-size: 1rem; line-height: 1.75; }
+.testimonials-section .testimonial-card { border: 1px solid var(--border); box-shadow: none; }
+.faq-section { width: 100%; max-width: none; padding: var(--section-space) 0; }
+.faq-content, .contact-content { border-top: 1px solid var(--border); padding-top: var(--section-space); }
+.faq-section { padding-top: 0; }
+.faq-section li button { font-size: 1rem; font-weight: 500; }
+.contact-content { padding-bottom: var(--section-space); }
+.contact-content > p { color: var(--muted-foreground); opacity: 1; font-size: 1rem; line-height: 1.75; }
+.contact-details > * { background: transparent; border-radius: 0; border-top: 1px solid var(--border); padding: 1.5rem 0 0; }
+@media (hover: hover) and (pointer: fine) { .contact-details > a:hover { background: transparent; color: var(--primary); } }
+.contact-details svg { color: var(--primary); width: 20px; height: 20px; }
+.contact-details p:last-child { color: var(--muted-foreground); opacity: 1; }
+.clinic-footer { width: 100%; max-width: none; margin: 0; padding: 2rem max(var(--page-gutter), calc((100% - var(--content-width)) / 2)); border-top: 1px solid var(--border); color: var(--muted-foreground); }
+@media (min-width: 768px) {
+  .clinic-page { --section-space: 6rem; --page-gutter: 3rem; }
+}
+@media (max-width: 767px) {
+  .clinic-page { --section-space: 3.5rem; }
+  .clinic-section-title { font-size: 1.875rem; }
+  .testimonials-section .grid { gap: 2rem; }
+  .testimonials-section .space-y-6 { text-align: left; }
+  .testimonials-section .review-rating { gap: 12px; padding-bottom: 20px; }
+  .testimonials-section .review-rating > span:first-child { font-size: 2.5rem; }
+  .testimonials-section .review-rating > span:nth-child(2) { min-width: 0; }
+  .testimonials-section .review-rating > span:nth-child(2) > span:last-child { font-size: .75rem; }
+  .testimonials-section .testimonial-card { padding: 20px; }
+  .testimonials-section .testimonial-window { min-height: 300px; }
+  .testimonials-section .testimonial-card h3 { font-size: .875rem; flex-wrap: wrap; }
+  .testimonials-section .testimonial-card p { font-size: .875rem; }
+  .contact-details { gap: 1.75rem; }
+}
+
+/* Sky zone: services start white and the page gradually becomes sky through team and reviews. */
+.sky-zone {
+  position: relative; isolation: isolate; overflow: hidden;
+  background: linear-gradient(180deg,
+    oklch(1 0 0) 0%, oklch(0.985 0.008 245) 14%, oklch(0.9 0.05 245) 26%,
+    oklch(0.74 0.08 250) 38%, oklch(0.6 0.1 252) 55%, oklch(0.48 0.1 255) 100%);
+}
+.sky-zone > section, .sky-zone > div { position: relative; z-index: 1; background: transparent !important; }
+.sky-zone .services-section {
+  --background: transparent; --foreground: oklch(0.2 0.01 255); --card: oklch(1 0 0 / 0.75);
+  --card-foreground: oklch(0.2 0.01 255); --muted-foreground: oklch(0.45 0.015 255);
+  --border: oklch(0.2 0.02 255 / 0.12); --primary: var(--clinic-blue); --clinic-light: oklch(1 0 0);
+  --clinic-dark: oklch(0.2 0.01 255); color: var(--foreground);
+}
+.sky-zone .services-section .service-item { backdrop-filter: blur(6px); }
+.sky-zone .services-section .service-item[data-open="true"] { box-shadow: 0 18px 40px -24px oklch(0.4 0.15 258 / 0.5); }
+.sky-zone .team-introduction, .sky-zone .testimonials-section {
+  --background: transparent; --foreground: oklch(1 0 0); --muted-foreground: oklch(0.95 0.02 245 / 0.82);
+  --card: oklch(1 0 0 / 0.12); --card-foreground: oklch(1 0 0); --border: oklch(1 0 0 / 0.22);
+  --primary: oklch(1 0 0); --primary-deep: oklch(1 0 0); --primary-soft: oklch(1 0 0 / 0.12);
+  color: var(--foreground);
+}
+.sky-zone .testimonial-card { backdrop-filter: blur(10px); }
+.sky-zone .team-marquee::before, .sky-zone .team-marquee::after { display: none; }
+.sky-zone .review-rating { background: oklch(1 0 0 / 0.12); color: oklch(1 0 0); backdrop-filter: blur(8px); }
+
+
+/* Reviews: solid light cards in the familiar review-site style. */
+.sky-zone .testimonials-section .testimonial-card {
+  --card: oklch(1 0 0); --card-foreground: oklch(0.22 0.01 255); --foreground: oklch(0.22 0.01 255);
+  --muted-foreground: oklch(0.47 0.012 255); --border: oklch(0.9 0.006 250);
+  background: oklch(1 0 0); color: var(--foreground); backdrop-filter: none;
+  border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 1px 2px oklch(0.3 0.02 255 / .08), 0 12px 32px -18px oklch(0.25 0.05 255 / .45);
+}
+.sky-zone .testimonials-section .testimonial-card [data-slot="avatar-fallback"], .sky-zone .testimonials-section .testimonial-card .rounded-full > span {
+  background: var(--clinic-blue); color: oklch(1 0 0);
+}
+.sky-zone .testimonials-section .testimonial-card .h-14 { height: 2.75rem; width: 2.75rem; }
+.sky-zone .testimonials-section .testimonial-card svg.fill-primary { fill: oklch(0.8 0.15 80); color: oklch(0.8 0.15 80); }
+.sky-zone .testimonials-section .testimonial-card p:last-child { color: oklch(0.3 0.01 255); font-size: .95rem; }
+.sky-zone .testimonials-section .testimonial-card h3 span { border-color: var(--border); background: var(--clinic-blue-soft); color: var(--clinic-blue); }
+.sky-zone .review-rating {
+  background: oklch(0.975 0.004 250); color: oklch(0.22 0.01 255); backdrop-filter: none; border-radius: 16px;
+  border: 1px solid oklch(0.9 0.006 250); --primary: oklch(0.8 0.15 80); --primary-deep: oklch(0.22 0.01 255);
+}
+@media (hover: hover) and (pointer: fine) { .sky-zone .review-rating:hover { background: oklch(1 0 0); color: var(--clinic-blue); } }
+.sky-zone .testimonials-section .review-rating { padding: 1rem 1.25rem !important; }
+
+/* Story video: about 42% of the screen wide; its shape follows the scroll (set from script). */
+.team-bottom-decoration { display: none; }
+@media (min-width: 768px) {
+  .sx .sx-grid { grid-template-columns: var(--sx-w, 42.5vw) minmax(240px, 330px); }
+}
+.sx .sx-video video { aspect-ratio: var(--sx-ar, 1.78); }
+.sx .sx-bars i { background: var(--clinic-pewter); }
+.sx .sx-bars i:first-child { background: oklch(0.7 0.08 250); }
+.sx .sx-tag { border-color: oklch(0.7 0.07 250 / .45); }
+
+/* Compact editorial rhythm, with stable columns throughout the story. */
+:root {
+  --clinic-tight-gap: .5rem;
+  --clinic-compact-space: 1.5rem;
+  --clinic-section-gap: 2rem;
+  --clinic-credit-ink: oklch(0 0 0);
+  --clinic-service-rest: var(--clinic-light);
+  --clinic-service-rest-ink: var(--clinic-dark);
+  --clinic-service-active: var(--clinic-dark);
+  --clinic-service-active-ink: var(--clinic-light);
+  --clinic-review-mark: color-mix(in oklab, var(--clinic-light) 65%, transparent);
+}
+.sx { height: 420svh; }
+.sx .sx-video { will-change: transform, width; }
+.services-section { padding-block: 4rem var(--clinic-section-gap); }
+.services-heading .clinic-section-title { font-size: 3.5rem; }
+.services-content { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem 1.5rem; align-items: start; }
+.services-heading { grid-column: 1; }
+.services-content .service-list { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: column; grid-template-rows: repeat(3, auto); gap: 12px 24px; margin-top: 0; width: 100%; align-items: start; }
+.sky-zone .services-section .service-item { background: var(--clinic-service-rest); color: var(--clinic-service-rest-ink); border-color: var(--border); --muted-foreground: var(--hero-ink); border-radius: 14px; }
+.sky-zone .services-section .service-item[data-open="true"] { background: var(--clinic-service-active); color: var(--clinic-service-active-ink); --muted-foreground: var(--clinic-secondary); border-color: var(--clinic-service-active); box-shadow: none; }
+.sky-zone .services-section .service-item[data-open="true"] .service-chevron { color: var(--clinic-service-active-ink); }
+.sky-zone .services-section .service-item .btn-primary { background: var(--clinic-light); color: var(--clinic-dark); }
+.service-trigger { height: auto; min-height: 76px; white-space: normal; border-radius: inherit; }
+@media (hover: hover) and (pointer: fine) { .service-trigger:hover { background: transparent; color: inherit; } }
+.service-trigger > span { min-width: 0; overflow-wrap: anywhere; }
+.services-heading > p { margin-top: var(--clinic-tight-gap); }
+.team-introduction { padding-block: var(--clinic-section-gap); }
+.team-intro-heading { margin-bottom: 0; padding-inline: 12px; }
+.team-intro-heading h2 { font-size: 3rem; margin-bottom: .25rem; }
+.team-heading-copy > p { line-height: 1.4; }
+.team-curve { margin-block: -12px -20px; }
+.team-marquee { --gap: 12px; margin-top: var(--clinic-tight-gap); }
+.team-intro-footer { margin-top: var(--clinic-tight-gap); gap: 0; padding-inline: 12px; align-items: start; }
+.team-intro-footer > div { max-width: 54rem; }
+.team-lead { margin-top: 0; margin-bottom: var(--clinic-tight-gap); }
+.team-lead span { margin-top: 2px; }
+.sky-zone .team-heading-copy > p, .sky-zone .team-lead h3, .sky-zone .team-lead span { color: var(--clinic-credit-ink); }
+.team-intro-footer blockquote { line-height: 1.5; }
+.testimonials-section { padding-block: var(--clinic-section-gap); }
+.testimonials-section .grid { column-gap: 1.5rem; row-gap: 1rem; }
+.testimonials-section .space-y-6 > :not(:last-child) { margin-bottom: var(--clinic-tight-gap); }
+.testimonials-section .space-y-6 > p { line-height: 1.5; }
+.testimonials-section .grid > div:last-child { gap: var(--clinic-tight-gap); }
+.testimonials-section .testimonial-window { min-height: 240px; }
+.testimonials-section .testimonial-card { padding: 16px 20px; }
+.testimonials-section .testimonial-pagination { gap: 2px; }
+.testimonial-page-mark { display: block; height: 3px; width: 3px; border-radius: 999px; background: var(--clinic-review-mark); transition: width 180ms ease, background-color 180ms ease; }
+.testimonial-page[aria-pressed="true"] .testimonial-page-mark { width: 28px; height: 2px; background: var(--primary); }
+.sx-media { z-index: 2; }
+.sx-text { position: relative; z-index: 1; }
+.sx-actions { display: flex; flex-wrap: wrap; gap: 10px; padding-top: 4px; }
+.sx-actions .clinic-hero-cta { min-height: 46px; max-width: none; width: auto; font-size: 11px; padding: 10px 14px; }
+.sx-actions .clinic-hero-cta-book { background: var(--clinic-light); border-color: var(--clinic-light); color: var(--clinic-dark); }
+@media (hover: hover) and (pointer: fine) { .sx-actions .clinic-hero-cta-book:hover { background: var(--clinic-pewter); } }
+.sx-actions .clinic-hero-cta-call { border-color: var(--clinic-light); color: var(--clinic-light); background: transparent; }
+@media (hover: hover) and (pointer: fine) { .sx-actions .clinic-hero-cta-call:hover { background: var(--clinic-light); color: var(--clinic-dark); } }
+.sx-step:not(:first-child) { bottom: auto; }
+@media (min-width: 768px) {
+  .sx .sx-grid { grid-template-columns: 42.5vw minmax(240px, 330px); }
+  .team-intro-footer { padding-inline: 0; }
+}
+@media (max-width: 767px) {
+  .sx { height: 360svh; }
+  .sx-grid { width: 100%; }
+  .services-content { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  .services-heading .clinic-section-title { font-size: 2.5rem; }
+  .services-content .service-list { grid-column: 1; gap: 10px; }
+  .service-trigger { padding: 14px 10px; font-size: 12px; min-height: 76px; gap: 6px; }
+  .service-panel-content { padding: 0 10px 14px; font-size: 12px; }
+  .service-panel-content .btn { white-space: normal; height: auto; padding: 10px; font-size: 11px; }
+  .team-intro-heading h2 { font-size: 2.125rem; }
+  .team-intro-heading, .team-intro-footer { margin-block: 0 var(--clinic-tight-gap); }
+  .team-intro-footer { margin-top: var(--clinic-tight-gap); }
+  .testimonials-section .testimonial-window { min-height: 260px; }
+}
+
+/* Hero tagline sits on the white half under the headline; CTAs drop to the bottom edge. */
+.clinic-hero-tagline { position: absolute; top: calc(45svh + var(--hl-size) * 1 - 20px); left: 0; width: 50%; color: var(--hero-ink); text-align: center; }
+.clinic-hero-tagline p { margin: 0 0 .5rem; font-size: 1.375rem; font-weight: 300; line-height: 1.2; letter-spacing: -.01em; }
+.clinic-hero-tagline ul { display: flex; justify-content: center; gap: 1.25rem; margin: 0; padding: 0; list-style: none; font-size: .6875rem; font-weight: 700; line-height: 1.4; letter-spacing: .01em; }
+@media (min-width: 601px) { .clinic-hero-ctas { top: auto; bottom: calc(9% + 60px); } }
+@media (max-width: 600px) {
+  .clinic-hero-tagline { top: calc(27% + 44vw); width: 100%; color: #fff; text-shadow: 0 1px 8px rgb(0 0 0 / .45); }
+  .clinic-hero-ctas { bottom: calc(19% + 20px); }
+}
+
+/* The address block mirrors the right-hand hero note's type. */
+.clinic-location { font-size: clamp(11px, 0.9vw, 17px); line-height: 1.35; font-weight: 600; letter-spacing: -.03em; }
+.clinic-location > span, .clinic-location strong, .clinic-location small { display: block; margin: 0; font: inherit; letter-spacing: inherit; }
+.clinic-location small svg { display: inline; width: 1em; height: 1em; vertical-align: -.1em; }
+@media (max-width: 1250px) { .clinic-location { font-size: 11px; } }
+@media (max-width: 900px) { .clinic-location { font-size: 12px; } }
+@media (max-width: 600px) { .clinic-location { font-size: 10px; line-height: 1.5; } .clinic-location small svg { display: none; } .clinic-location > span, .clinic-location small { color: inherit; } }
+
+/* The address takes the right corner over the video; the tagline hugs the video's edge. */
+.clinic-location { left: auto; right: 2.25%; text-align: right; }
+.clinic-location, .clinic-location > span, .clinic-location small { color: #f5f2ef; }
+.clinic-hero-tagline { padding-right: 24px; text-align: right; }
+.clinic-hero-tagline ul { justify-content: flex-end; }
+@media (max-width: 900px) { .clinic-location { left: auto; right: 4%; } }
+@media (max-width: 600px) {
+  .clinic-location { left: auto; right: 14px; }
+  .clinic-hero-tagline { padding-right: 14px; }
+}
+
+/* Tagline scaled up 2px, with a monochrome Google rating row. */
+.clinic-hero-tagline p { font-size: 1.5rem; }
+.clinic-hero-tagline ul { font-size: .8125rem; }
+.clinic-hero-rating { display: flex; justify-content: flex-end; align-items: center; gap: .375rem; margin-top: .375rem; font-size: .8125rem; font-weight: 700; line-height: 1.4; letter-spacing: .01em; }
+.clinic-hero-rating svg { width: 1em; height: 1em; }
+
+/* Tagline order: proof first, promise last. Tight spacing groups the two facts; the larger gap sets off the closing line. */
+.clinic-hero-rating { margin: 0 0 .375rem; }
+.clinic-hero-tagline ul { margin-bottom: .75rem; }
+.clinic-hero-tagline p { margin: 0; letter-spacing: -.015em; }
+
+/* Hero button label: letters roll out upward as the alternate label rolls in, staggered left to right. */
+.clinic-hero-cta span.swap { display: inline-grid; position: relative; overflow: hidden; justify-items: start; }
+.clinic-hero-cta span.swap-line { grid-area: 1 / 1; display: block; margin: 0; white-space: pre; }
+.clinic-hero-cta span.swap-char { display: inline-block; margin: 0; white-space: pre; transition: transform 280ms cubic-bezier(0.23, 1, 0.32, 1); transition-delay: calc(var(--i) * 14ms); }
+.clinic-hero-cta span.swap-line + .swap-line .swap-char { transform: translateY(110%); }
+@media (hover: hover) and (pointer: fine) {
+  .clinic-hero-cta:hover span.swap-char { transform: translateY(-110%); }
+  .clinic-hero-cta:hover span.swap-line + .swap-line .swap-char { transform: translateY(0); }
+}
+.clinic-hero-cta:focus-visible span.swap-char { transform: translateY(-110%); }
+.clinic-hero-cta:focus-visible span.swap-line + .swap-line .swap-char { transform: translateY(0); }
+@media (prefers-reduced-motion: reduce) {
+  .clinic-hero-cta span.swap-char, .clinic-hero-cta span.swap-line + .swap-line .swap-char, .clinic-hero-cta:hover span.swap-char, .clinic-hero-cta:focus-visible span.swap-char { transform: none; transition: none; }
+  .clinic-hero-cta span.swap-line { transition: opacity 180ms ease; }
+  .clinic-hero-cta span.swap-line + .swap-line { opacity: 0; }
+  .clinic-hero-cta:hover span.swap-line { opacity: 0; }
+  .clinic-hero-cta:hover span.swap-line + .swap-line { opacity: 1; }
+}
+
+/* Tagline rotator: right-aligned lines share one cell and roll upward letter by letter. */
+.tagline-rotator { display: grid; position: relative; justify-items: end; overflow: hidden; padding-block: .1em; }
+.tagline-line { grid-area: 1 / 1; white-space: pre; }
+.tagline-char { display: inline-block; white-space: pre; transition: transform 420ms cubic-bezier(0.23, 1, 0.32, 1); transition-delay: calc(var(--i) * 18ms); }
+.tagline-line[data-state="out"] .tagline-char { transform: translateY(-120%); }
+.tagline-line[data-state="below"] .tagline-char { transform: translateY(120%); transition: none; }
+
+/* PC hero group: headline, facts and buttons tightened and lifted; the rotating line mirrors the facts across the video seam. */
+@media (min-width: 601px) {
+  .clinic-headline { top: calc(36svh + 55px); }
+  .clinic-hero-tagline { top: calc(36svh + var(--hl-size) + 10px); }
+  .clinic-hero-ctas { top: calc(36svh + var(--hl-size) + 133px); bottom: auto; }
+  .tagline-rotator { position: absolute; top: .125rem; left: calc(100% + 24px); width: max-content; justify-items: start; color: #fff; }
+}
+
+/* PC: rotating line sits above the reviews, out of flow so nothing else shifts. */
+@media (min-width: 601px) {
+  .tagline-rotator { top: auto; left: auto; right: 24px; bottom: calc(100% + .375rem); justify-items: end; color: var(--hero-ink); }
+  .clinic-hero-tagline p.tagline-rotator { font-size: 1.25rem; }
+}
+
+/* PC: reviews mirror the facts line across the video seam, in white; the facts and rotating line settle lower. */
+@media (min-width: 601px) {
+  .clinic-hero-tagline { top: calc(36svh + var(--hl-size) + 89px); }
+  .clinic-hero-rating { position: absolute; top: 0; left: calc(100% + 24px); width: max-content; margin: 0; color: #fff; }
+}
+
+.clinic-hero-rating span:first-child { color: #fbbc04; }
+.clinic-hero-dots { opacity: .5; }
+
+/* PC: the part of the headline over the video keeps the difference blend in one light lilac, which reads deep blue over the lips. */
+@media (min-width: 601px) {
+  .clinic-headline.clinic-headline-light { color: #ffd8ff; mix-blend-mode: difference; }
+}
+
+/* PC: a third copy recolours the difference result. The color blend keeps its light and dark but limits hue to red and orange, so highlights stay white. */
+@media (min-width: 601px) {
+  .clinic-headline.clinic-headline-light.clinic-headline-tint { color: transparent; mix-blend-mode: color; background: linear-gradient(100deg, #ff1f00 52%, #ff7a00 80%); -webkit-background-clip: text; background-clip: text; }
+}
+
+/* Muted red dots fading out from the left edge toward the video. Per-dot fill attributes set in HeroDots need a CSS override. */
+.clinic-hero-dots { mask-image: linear-gradient(90deg, #000, transparent 50%); }
+.clinic-hero-dots > * { fill: #b0544c; }
+
+/* PC: a soft skin-toned glow anchored in the bottom-left corner, fading toward the top right of the field. */
+@media (min-width: 601px) {
+  .clinic-hero::before { background: radial-gradient(ellipse 55vw 125svh at 0% 100%, #f4c6b4d9 0%, #f4c6b480 40%, #f4c6b400 100%), var(--hero-field); }
+}
+
+/* PC: animated mesh on the white half; the corner glow on ::before remains as the no-WebGL fallback. */
+.clinic-hero-shader { position: absolute; inset: 0 50% 0 0; z-index: -2; pointer-events: none; }
+@media (max-width: 600px) { .clinic-hero-shader { display: none; } }
+
+/* PC: booking button matches the headline ink, with white text. */
+@media (min-width: 601px) {
+  .clinic-hero-ctas .clinic-hero-cta-book { background: var(--hero-ink); border-color: var(--hero-ink); color: #fff; }
+  .clinic-hero-ctas .clinic-hero-cta-book:hover { background: var(--hero-ink); border-color: var(--hero-ink); color: #fff; }
+}
+
+/* Solid navigation bar floating over the page. */
+.site-nav { position: fixed; z-index: 45; top: 16px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 16px); border-radius: 12px; background: var(--hero-ink); }
+@media (min-width: 768px) { .site-nav { border-radius: 15px; } }
+#how, #reviews, #faq { scroll-margin-top: 100px; }
+
+/* Step 01 is on screen before the scroll script first runs. */
+.sx-step:first-child .sx-line > * { transform: none; }
+
+/* Step text sits on the light mesh. */
+.sx .sx-num, .sx .sx-title { color: var(--hero-ink); }
+.sx .sx-desc { color: var(--hero-ink); }
+.sx .sx-tag { border-color: oklch(0.23 0.004 260 / .4); color: var(--hero-ink); }
+
+/* Invisible margin around the navbar so a small slip of the mouse keeps the hovered tab active. */
+.site-nav::after { content: ""; position: absolute; z-index: -1; inset: -16px -32px -32px; }
+
+.sx { z-index: 1; background: transparent; }
+
+/* macOS arrow: black with a white outline and soft shadow. Text fields keep the text cursor. */
+html, body, a, button, [role="button"], label, select, .cursor-pointer { cursor: url("/cursor.svg?v=2") 8 4, auto; }
+input:not([type="date"], [type="time"]), textarea { cursor: text; }
+
+/* Full Apple cursor set: arrow by default, hand on anything clickable, I-beam on text entry. */
+html, body, label { cursor: url("/cursor.svg?v=3") 7 3, default; }
+a, button, select, [role="button"], .cursor-pointer, .cursor-pointer * { cursor: url("/cursor-hand.svg") 11 3, pointer; }
+input:not([type="date"], [type="time"]), textarea { cursor: url("/cursor-text.svg") 10 12, text; }
+
+/* Tailwind cursor utilities use the same Apple set. */
+.cursor-grab, .cursor-grab * { cursor: url("/cursor-grab.svg") 14 14, grab !important; }
+.cursor-grabbing, .cursor-grabbing *, .cursor-grab:active, .cursor-grab:active * { cursor: url("/cursor-grabbing.svg") 14 14, grabbing !important; }
+
+.sx-video { background: var(--hero-ink); }
+.sx-stage { background: oklch(0.15 0.002 260); }
+
+
+/* Step tags and buttons: solid card colour with white text. */
+.sx .sx-tag, .sx .sx-actions .clinic-hero-cta, .sx .sx-actions .clinic-hero-cta:hover { background: var(--hero-ink); border-color: var(--hero-ink); color: #fff; }
+
+/* Text masks leave room for Armenian descenders and the italic numerals. */
+.sx .sx-line { padding: .14em .12em .4rem; margin-inline: -.12em; margin-bottom: -.4rem; }
+.sx .sx-num { line-height: 1.15; }
+
+/* Step 03 buttons sit side by side. */
+.sx .sx-actions { display: flex; flex-wrap: nowrap; gap: 10px; }
+.sx .sx-actions .clinic-hero-cta { flex: 1 1 0; min-width: 0; padding-inline: 10px; gap: 6px; }
+.sx .sx-actions .clinic-hero-cta-call { background: transparent; border-color: var(--hero-ink); color: var(--hero-ink); }
+@media (hover: hover) and (pointer: fine) { .sx .sx-actions .clinic-hero-cta-call:hover { background: var(--hero-ink); color: #fff; } }

@@ -5,7 +5,13 @@ import { useLayoutEffect } from "react";
 const SPOT = "alphastom:home-scroll";
 const RETURN = "alphastom:home-return";
 
-const store = () => { try { return window.sessionStorage; } catch { return null; } };
+const store = () => {
+  try {
+    return window.sessionStorage;
+  } catch {
+    return null;
+  }
+};
 
 /** Call when leaving the home page for a service page: remembers the scroll position. */
 export function rememberHomeSpot() {

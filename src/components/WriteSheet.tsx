@@ -14,23 +14,36 @@ export function WriteSheet() {
   const { ref, closing, close, reopen } = useSheet(open, () => setOpen(false));
 
   useEffect(() => {
-    const show = () => { setOpen(true); reopen(); };
+    const show = () => {
+      setOpen(true);
+      reopen();
+    };
     window.addEventListener(WRITE_EVENT, show);
     return () => window.removeEventListener(WRITE_EVENT, show);
   }, [reopen]);
 
   if (!open) return null;
   return (
-    <div className="bk bf" data-state={closing ? "closing" : "open"} role="dialog" aria-modal="true" aria-labelledby="write-title">
+    <div
+      className="bk bf"
+      data-state={closing ? "closing" : "open"}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="write-title"
+    >
       <button className="bk-scrim" aria-label={S.close} tabIndex={-1} onClick={() => close()} />
       <div ref={ref} className="bk-sheet bf-sheet" data-lenis-prevent>
         <span className="bk-grabber" aria-hidden="true" />
         <header className="bk-head">
           <div>
             <p className="bk-caption">{S.write_caption}</p>
-            <h2 id="write-title" className="bk-title">{S.write_title} <span className="bk-serif">{S.write_title_serif}</span></h2>
+            <h2 id="write-title" className="bk-title">
+              {S.write_title} <span className="bk-serif">{S.write_title_serif}</span>
+            </h2>
           </div>
-          <button type="button" className="bk-close" aria-label={S.close} onClick={() => close()}><X /></button>
+          <button type="button" className="bk-close" aria-label={S.close} onClick={() => close()}>
+            <X />
+          </button>
         </header>
         <CallNow className="bf-phone" />
         <div className="bf-body">

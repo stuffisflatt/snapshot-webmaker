@@ -7,8 +7,13 @@ export function clinicDataPath(slug = process.env["CLINIC"] || "alphastom") {
   const dir = path.dirname(fileURLToPath(import.meta.url));
   const file = path.join(dir, `${slug}.json`);
   if (!fs.existsSync(file)) {
-    const known = fs.readdirSync(dir).filter(f => f.endsWith(".json")).map(f => f.replace(/\.json$/, ""));
-    throw new Error(`CLINIC="${slug}" has no src/clinics/${slug}.json (available: ${known.join(", ")})`);
+    const known = fs
+      .readdirSync(dir)
+      .filter((f) => f.endsWith(".json"))
+      .map((f) => f.replace(/\.json$/, ""));
+    throw new Error(
+      `CLINIC="${slug}" has no src/clinics/${slug}.json (available: ${known.join(", ")})`,
+    );
   }
   return file;
 }

@@ -10,7 +10,7 @@
     "description": "Բազմապրոֆիլ ստոմատոլոգիական կենտրոն Երևանում։ Օրթոդոնտիա, իմպլանտացիա, բուժում, հիգիենա։ Ամրագրեք այցը։",
     "ogTitle": "{name} — Ատամնաբուժություն՝ անհատական մոտեցմամբ",
     "ogDescription": "Բազմապրոֆիլ ստոմատոլոգիական կենտրոն Երևանում՝ {founded} թվականից։",
-    "ogImage": "https://snapshot-webmaker.vercel.app/og.jpg"
+    "ogImage": "/og.jpg"
   },
 
   "contact": {
@@ -181,7 +181,7 @@
       "thu": ["09:00", "20:00"], "fri": ["09:00", "20:00"], "sat": ["09:00", "18:00"], "sun": null
     },
     "response_minutes": 15,
-    "after_hours_text_mode": "next_opening",
+    "after_hours_text_mode": "general",
     "viber_number": "+37455279227",
     "whatsapp_number": "37495997995",
     "telegram_username": "",

@@ -11,14 +11,16 @@ describe("cardShape", () => {
 
   it("widens and grows toward the edges, outer edge taller than inner", () => {
     const { width, corners } = cardShape(5.5 * PITCH);
-    const inner = corners[3].y - corners[0].y, outer = corners[2].y - corners[1].y;
+    const inner = corners[3].y - corners[0].y,
+      outer = corners[2].y - corners[1].y;
     expect(width).toBeGreaterThan(200);
     expect(outer).toBeGreaterThan(inner);
     expect(outer).toBeGreaterThan(340);
   });
 
   it("keeps a visible gap between neighbours near the edge", () => {
-    const a = cardShape(4 * PITCH), b = cardShape(5 * PITCH);
+    const a = cardShape(4 * PITCH),
+      b = cardShape(5 * PITCH);
     expect(b.corners[0].x - a.corners[1].x).toBeGreaterThan(20);
   });
 });

@@ -15,20 +15,25 @@ const smooth = (t: number) => t * t * (3 - 2 * t);
 /** The frame's pose for steps 01, 02 and 03, then the final framing. Gentle on purpose: the shape shifts, it never jumps. */
 export const VIDEO_FRAMES = [
   { scale: 1.03, aspect: 1.9 },
-  { scale: .94, aspect: 1.55 },
-  { scale: .97, aspect: 1.66 },
+  { scale: 0.94, aspect: 1.55 },
+  { scale: 0.97, aspect: 1.66 },
   { scale: 1.03, aspect: 1.9 },
 ] as const;
 
 /** Each move runs across a text hand-over, so the frame rests while a step is being read. */
-export const VIDEO_MOVES = [[.2, .44], [.53, .77], [.84, 1]] as const;
+export const VIDEO_MOVES = [
+  [0.2, 0.44],
+  [0.53, 0.77],
+  [0.84, 1],
+] as const;
 
 /** Starts and stops at zero speed, so a move never kicks in or cuts off. */
 const smoother = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
 
 /** Frame pose at scene progress `p`. Each move eases on its own, so speed stays continuous. */
 export function videoFrame(p: number) {
-  let scale: number = VIDEO_FRAMES[0].scale, aspect: number = VIDEO_FRAMES[0].aspect;
+  let scale: number = VIDEO_FRAMES[0].scale,
+    aspect: number = VIDEO_FRAMES[0].aspect;
   VIDEO_MOVES.forEach(([start, end], i) => {
     const t = smoother(seg(p, start, end));
     scale += (VIDEO_FRAMES[i + 1]!.scale - VIDEO_FRAMES[i]!.scale) * t;
@@ -37,7 +42,7 @@ export function videoFrame(p: number) {
   return { scale, aspect };
 }
 
-export const sceneProgress = (p: number) => clamp01(p / .85);
+export const sceneProgress = (p: number) => clamp01(p / 0.85);
 
 /** Ease-out with a gentle overshoot: fast start, soft landing just past rest. */
 const OVERSHOOT = 0.9;
@@ -55,7 +60,8 @@ export function rise(t: number, reduced = false): Rise {
   if (k === 0) return { y: 1, scaleX: 1, scaleY: 1, opacity: 1 };
   if (k === 1) return { y: 0, scaleX: 1, scaleY: 1, opacity: 1 };
   const e = backOut(k);
-  const speed = Math.abs(backOut(Math.min(1, k + 0.01)) - backOut(Math.max(0, k - 0.01))) / 0.02 / PEAK_SPEED;
+  const speed =
+    Math.abs(backOut(Math.min(1, k + 0.01)) - backOut(Math.max(0, k - 0.01))) / 0.02 / PEAK_SPEED;
   const settle = Math.max(0, e - 1);
   const scaleY = 1 + 0.03 * speed * (k > 0 && k < 1 ? 1 : 0) - 0.6 * settle;
   return { y: 1 - e, scaleX: 1 - (scaleY - 1) * 0.5, scaleY, opacity: 1 };
@@ -72,7 +78,9 @@ export const photoRise = (index: number, p: number, reduced = false) =>
  * next step starts rising the moment the previous one starts leaving, so the hand-over is one push. */
 export const STEP_IN = [0.02, 0.3, 0.63] as const;
 export const STEP_OUT = [0.3, 0.63, Infinity] as const;
-const LINE_IN = 0.09, LINE_OUT = 0.05, LINE_STAGGER = 0.025;
+const LINE_IN = 0.09,
+  LINE_OUT = 0.05,
+  LINE_STAGGER = 0.025;
 /** Lines travel a little more than their own height so they fully clear the mask, overshoot room included. */
 const TRAVEL = 1.6;
 
@@ -81,7 +89,11 @@ export type Line = { y: number; scaleY: number; opacity: number; leaving?: boole
 
 export function stepLine(step: number, line: number, p: number, reduced = false): Line {
   const start = STEP_IN[step]! + line * LINE_STAGGER;
-  const leave = seg(p, STEP_OUT[step]! + line * LINE_STAGGER * 0.6, STEP_OUT[step]! + line * LINE_STAGGER * 0.6 + LINE_OUT);
+  const leave = seg(
+    p,
+    STEP_OUT[step]! + line * LINE_STAGGER * 0.6,
+    STEP_OUT[step]! + line * LINE_STAGGER * 0.6 + LINE_OUT,
+  );
   // Step 01 is already on screen when the section arrives.
   const enter = step === 0 ? 1 : seg(p, start, start + LINE_IN);
   if (reduced) return { y: 0, scaleY: 1, opacity: Math.min(enter, 1 - leave) > 0.5 ? 1 : 0 };
@@ -148,7 +160,13 @@ function textRest(step: number, count: number): [number, number] {
  * forward or backward. Stretches where nothing moves are skipped, so a hand-over starts at once.
  * `counts` is how many lines each step has.
  */
-export function textProgress(tp: number, step: number, counts: readonly number[], dt: number, reduced = false): number {
+export function textProgress(
+  tp: number,
+  step: number,
+  counts: readonly number[],
+  dt: number,
+  reduced = false,
+): number {
   const [lo, hi] = textRest(step, counts[step] ?? 1);
   if (tp >= lo && tp <= hi) return tp;
   if (reduced) return tp < lo ? lo : hi;
@@ -158,7 +176,7 @@ export function textProgress(tp: number, step: number, counts: readonly number[]
     if (tp >= a && tp <= b) tp = forward ? b : a;
   }
   const from = tp < STEP_OUT[1] ? 0 : 1;
-  const span = Math.max(.01, textSettled(from + 1, counts[from + 1] ?? 1) - STEP_OUT[from]!);
-  const next = tp + (forward ? 1 : -1) * (span / TEXT_SWAP_SECONDS) * Math.min(dt, .05);
+  const span = Math.max(0.01, textSettled(from + 1, counts[from + 1] ?? 1) - STEP_OUT[from]!);
+  const next = tp + (forward ? 1 : -1) * (span / TEXT_SWAP_SECONDS) * Math.min(dt, 0.05);
   return forward ? Math.min(lo, next) : Math.max(hi, next);
 }

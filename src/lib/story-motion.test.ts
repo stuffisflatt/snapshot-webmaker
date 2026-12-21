@@ -1,5 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { activeStep, barWeight, photoRise, railProgress, rise, textProgress, textSettled, TEXT_SWAP_SECONDS, sceneProgress, stepLine, videoFrame, VIDEO_FRAMES } from "./story-motion";
+import {
+  activeStep,
+  barWeight,
+  photoRise,
+  railProgress,
+  rise,
+  textProgress,
+  textSettled,
+  TEXT_SWAP_SECONDS,
+  sceneProgress,
+  stepLine,
+  videoFrame,
+  VIDEO_FRAMES,
+} from "./story-motion";
 
 describe("scroll-driven video frame", () => {
   it("starts on step 01", () => {
@@ -7,20 +20,21 @@ describe("scroll-driven video frame", () => {
     expect(stepLine(0, 0, 0).y).toBe(0);
   });
   it("rests on each pose between moves", () => {
-    expect(videoFrame(.48).scale).toBeCloseTo(VIDEO_FRAMES[1].scale);
-    expect(videoFrame(.8).aspect).toBeCloseTo(VIDEO_FRAMES[2].aspect);
+    expect(videoFrame(0.48).scale).toBeCloseTo(VIDEO_FRAMES[1].scale);
+    expect(videoFrame(0.8).aspect).toBeCloseTo(VIDEO_FRAMES[2].aspect);
     expect(videoFrame(1).scale).toBeCloseTo(VIDEO_FRAMES[3].scale);
   });
   it("has no jump between neighbouring scroll positions", () => {
-    for (let p = 0; p < 1; p += .01) expect(Math.abs(videoFrame(p + .01).aspect - videoFrame(p).aspect)).toBeLessThan(.03);
+    for (let p = 0; p < 1; p += 0.01)
+      expect(Math.abs(videoFrame(p + 0.01).aspect - videoFrame(p).aspect)).toBeLessThan(0.03);
   });
   it("returns the same frame when scrolling back to a position", () => {
-    const frame = videoFrame(.375);
-    videoFrame(.9);
-    expect(videoFrame(.375)).toEqual(frame);
+    const frame = videoFrame(0.375);
+    videoFrame(0.9);
+    expect(videoFrame(0.375)).toEqual(frame);
   });
   it("shows scenes 01, 02 and 03 at their corresponding positions", () => {
-    expect([.25, .5, .75].map(p => activeStep(sceneProgress(p)))).toEqual([0, 1, 2]);
+    expect([0.25, 0.5, 0.75].map((p) => activeStep(sceneProgress(p)))).toEqual([0, 1, 2]);
   });
 });
 
@@ -54,7 +68,7 @@ describe("photos", () => {
 
 describe("step text", () => {
   it("shows one step at a time", () => {
-    expect([0, 1, 2].map(s => stepLine(s, 1, 0.5).y)).toEqual([expect.any(Number), 0, 1.6]);
+    expect([0, 1, 2].map((s) => stepLine(s, 1, 0.5).y)).toEqual([expect.any(Number), 0, 1.6]);
     expect(stepLine(0, 1, 0.5).y).toBeLessThan(-1.2);
     expect(activeStep(0.1)).toBe(0);
     expect(activeStep(0.5)).toBe(1);
@@ -62,7 +76,7 @@ describe("step text", () => {
   });
 
   it("lights one progress bar per step", () => {
-    expect([0, 1, 2].map(s => barWeight(s, 0.5))).toEqual([0, 1, 0]);
+    expect([0, 1, 2].map((s) => barWeight(s, 0.5))).toEqual([0, 1, 0]);
   });
 
   it("drops movement under reduced motion", () => {
@@ -77,7 +91,9 @@ describe("frame tabs", () => {
     expect(frameTab(0, 0)).toBe(0);
     expect(frameTab(0, 0.3)).toBe(1);
     expect(frameTab(1, 0.2)).toBe(0);
-    expect(Math.max(...Array.from({ length: 50 }, (_, i) => frameTab(0, i / 250)))).toBeGreaterThan(1);
+    expect(Math.max(...Array.from({ length: 50 }, (_, i) => frameTab(0, i / 250)))).toBeGreaterThan(
+      1,
+    );
   });
 });
 
@@ -101,10 +117,14 @@ describe("textProgress", () => {
     expect(textProgress(0.1, 0, counts, 0.016)).toBe(0.1);
   });
   it("starts the hand-over at once and finishes it in about TEXT_SWAP_SECONDS", () => {
-    let tp = 0, t = 0;
+    let tp = 0,
+      t = 0;
     tp = textProgress(tp, 1, counts, 0.016);
     expect(tp).toBeGreaterThanOrEqual(0.3);
-    while (tp < textSettled(1, 5) && t < 5) { tp = textProgress(tp, 1, counts, 0.016); t += 0.016; }
+    while (tp < textSettled(1, 5) && t < 5) {
+      tp = textProgress(tp, 1, counts, 0.016);
+      t += 0.016;
+    }
     expect(t).toBeGreaterThan(TEXT_SWAP_SECONDS - 0.05);
     expect(t).toBeLessThan(TEXT_SWAP_SECONDS + 0.05);
   });

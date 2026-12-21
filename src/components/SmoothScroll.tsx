@@ -18,7 +18,12 @@ export function setSmoothScrollPaused(paused: boolean) {
 export function useSmoothScroll() {
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const instance = new Lenis({ autoRaf: true, lerp: .1, wheelMultiplier: 1, allowNestedScroll: true });
+    const instance = new Lenis({
+      autoRaf: true,
+      lerp: 0.1,
+      wheelMultiplier: 1,
+      allowNestedScroll: true,
+    });
     lenis = instance;
 
     // In-page links glide to their section (Lenis applies each section's scroll-margin-top itself).
