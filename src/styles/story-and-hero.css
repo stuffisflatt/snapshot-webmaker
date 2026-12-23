@@ -179,6 +179,10 @@
 }
 
 
+/* The script initial ("A") waits for its real font instead of flashing a stand-in on first
+   load (block, preloaded in __root.tsx). Self-hosted, latin only. */
+@font-face { font-family: "Mrs Saint Delafield"; src: url("/fonts/mrs-saint-delafield-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: block; }
+
 /* Hero lettering, pairing 3: Mrs Saint Delafield pen-script capitals with Cormorant for the
    rest (both free, Google Fonts). The fine script capital is drawn small in its em box, so
    it is set larger, dropped below the baseline and tucked under the next letter. */

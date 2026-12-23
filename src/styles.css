@@ -2,7 +2,6 @@
 @source "../src";
 @import "tw-animate-css";
 @import "@fontsource-variable/noto-sans-armenian";
-@import "@fontsource/mrs-saint-delafield/latin-400.css";
 
 /* Preserve cascade order across these sections. */
 @import "./styles/base.css";
