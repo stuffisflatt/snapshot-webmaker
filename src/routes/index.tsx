@@ -22,6 +22,7 @@ import { DoctorShowcase } from "@/components/DoctorShowcase";
 import { HeroHeader } from "@/components/HeroHeader";
 import { ServiceAccordion } from "@/components/ServiceAccordion";
 import { DarkBackdrop } from "@/components/DarkBackdrop";
+import { CursorFx } from "@/components/CursorFx";
 import { MobileActionBar } from "@/components/MobileActionBar";
 import { ContactCards, ContactSheet } from "@/components/ContactSheet";
 import { Highlights } from "@/components/Highlights";
@@ -82,6 +83,7 @@ function Index() {
 
   return (
     <div className="clinic-page">
+      <CursorFx />
       <main id="top">
         <HeroHeader onBook={() => book()} />
 
@@ -190,6 +192,7 @@ function Index() {
             <WordReveal
               className="clinic-section-title max-w-xl"
               text="Պատրա՞ստ եք առաջին քայլին"
+              letters
             />
             <p className="rise mt-4 max-w-md text-lg opacity-90" style={riseStyle(3)}>
               Ընտրեք հարմար ժամը․ կլինիկան կկապվի ձեզ հետ՝ այցը հաստատելու համար։

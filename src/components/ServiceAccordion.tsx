@@ -114,7 +114,7 @@ export function ServiceAccordion() {
                 <Link
                   to="/services/$id"
                   params={{ id: service.id }}
-                  viewTransition
+                  viewTransition={{ types: ["forward"] }}
                   className="service-card"
                   onFocus={() => setActive(service.id)}
                   onBlur={() => setActive((current) => (current === service.id ? null : current))}

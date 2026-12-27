@@ -63,3 +63,37 @@ button.sx-bar-step:focus-visible { outline: 2px solid #fff; outline-offset: -5px
 .dark-backdrop .sky-zone { background: none; }
 #results { overflow-x: clip; }
 #results .hl-photo { transform-origin: 50% 50%; }
+
+/* 3 · Page changes with a direction: opening a service wipes the new page in from the right while
+   the home page slides a little left and dims; going back plays it the other way. Browsers without
+   transition types keep the plain rise-in above. */
+@keyframes vt-wipe-from-right { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0 0 0 0); } }
+@keyframes vt-wipe-from-left { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes vt-slide-left { to { transform: translate3d(-14%, 0, 0); filter: brightness(.6); } }
+@keyframes vt-slide-right { to { transform: translate3d(14%, 0, 0); filter: brightness(.6); } }
+html:active-view-transition-type(forward)::view-transition-new(root) { animation: vt-wipe-from-right 620ms cubic-bezier(.77, 0, .175, 1) both; }
+html:active-view-transition-type(forward)::view-transition-old(root) { animation: vt-slide-left 620ms cubic-bezier(.77, 0, .175, 1) both; }
+html:active-view-transition-type(back)::view-transition-new(root) { animation: vt-wipe-from-left 620ms cubic-bezier(.77, 0, .175, 1) both; }
+html:active-view-transition-type(back)::view-transition-old(root) { animation: vt-slide-right 620ms cubic-bezier(.77, 0, .175, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  html:active-view-transition-type(forward)::view-transition-new(root), html:active-view-transition-type(forward)::view-transition-old(root),
+  html:active-view-transition-type(back)::view-transition-new(root), html:active-view-transition-type(back)::view-transition-old(root) { animation: vt-fade 200ms ease both; }
+  html:active-view-transition-type(forward)::view-transition-old(root), html:active-view-transition-type(back)::view-transition-old(root) { animation-direction: reverse; }
+}
+@keyframes vt-fade { from { opacity: 0; } }
+
+/* 4 · Cursor and small touches (desktop pointer only where it is hover-driven). */
+.wr-letter { display: inline-block; transition: translate 220ms cubic-bezier(.23, 1, .32, 1); }
+@media (hover: hover) and (pointer: fine) {
+  /* Soft light that follows the cursor across a service card (--mx/--my from CursorFx). */
+  .sky-zone .services-section .service-card { position: relative; }
+  .sky-zone .services-section .service-card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
+    background: radial-gradient(220px circle at var(--mx, 50%) var(--my, 50%), rgb(255 255 255 / .12), transparent 70%); transition: opacity 200ms ease; }
+  .sky-zone .services-section .service-item:hover .service-card::after { opacity: 1; }
+  /* Arrows on buttons nudge toward where they point. */
+  .lucide-arrow-up-right { transition: translate 200ms cubic-bezier(.23, 1, .32, 1); }
+  a:hover > .lucide-arrow-up-right, button:hover > .lucide-arrow-up-right { translate: 2px -2px; }
+}
+/* Press: every main button gives way a touch the moment it is pressed. */
+.clinic-hero-cta:active, .btn:active, .svc-pill:active, button.sx-bar-step:active { scale: .97; }
+@media (prefers-reduced-motion: reduce) { .wr-letter { transition: none; } }

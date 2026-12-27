@@ -52,7 +52,7 @@ function ServicePage() {
             <Link
               to="/"
               resetScroll={false}
-              viewTransition
+              viewTransition={{ types: ["back"] }}
               className="svc-pill"
               onClick={markReturnHome}
             >
@@ -112,7 +112,7 @@ function ServicePage() {
                     <Link
                       to="/services/$id"
                       params={{ id: other.id }}
-                      viewTransition
+                      viewTransition={{ types: ["forward"] }}
                       className="svc-pill svc-pill-small"
                     >
                       {other.title}
