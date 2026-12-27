@@ -60,7 +60,8 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-const REVIEWS: Review[] = CONFIG.reviews.filter((review) => !review.sample);
+// Sample reviews carry a "Նմուշ" tag on screen; replace them with real ones before launch.
+const REVIEWS: Review[] = CONFIG.reviews;
 // The last question is the booking flow's own: when you can write and when the clinic calls.
 const FAQ = [
   ...CONFIG.faq.map((f) => ({ q: f.q, a: fill(f.a) })),
