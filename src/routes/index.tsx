@@ -96,7 +96,7 @@ function Index() {
 
         {/* Services, results and reviews share one moving dark mesh. On desktop the services photo
             covers it; on phones it runs unbroken through all three. */}
-        <DarkBackdrop desktopTravelFrom="#results">
+        <DarkBackdrop desktopTravelFrom="#results" opensOver="#doctors">
           <div className="sky-zone">
             {/* Services */}
             <section id="services" className="services-section scroll-mt-20 px-5 py-20">
@@ -194,9 +194,6 @@ function Index() {
             <p className="rise mt-4 max-w-md text-lg opacity-90" style={riseStyle(3)}>
               Ընտրեք հարմար ժամը․ կլինիկան կկապվի ձեզ հետ՝ այցը հաստատելու համար։
             </p>
-            <p className="contact-247 rise mt-3 max-w-md text-sm opacity-80" style={riseStyle(3)}>
-              {line247()}
-            </p>
             <div className="rise mt-8 flex flex-col gap-3 sm:flex-row" style={riseStyle(4)}>
               <Button onClick={() => book()} className="btn btn-white">
                 <CalendarCheck className="size-5" />
@@ -207,6 +204,10 @@ function Index() {
                 {CLINIC.mobile}
               </a>
             </div>
+            {/* Under the buttons: when you can write and when the clinic calls back. */}
+            <p className="contact-247 rise mt-3 max-w-md text-sm opacity-80" style={riseStyle(4)}>
+              {line247()}
+            </p>
             <ContactCards className="m-contact-cards rise" />
             <div className="contact-details mt-14 grid gap-4 sm:grid-cols-3">
               <a

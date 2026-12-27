@@ -2,18 +2,19 @@
    cursor and micro interactions. Loaded last so it can refine earlier rules. */
 
 /* 1 · Section transition: the story rises over the hero with a curved top (RiseEdge). */
-.rise-edge { position: absolute; z-index: 1; left: 0; bottom: calc(100% - 1px); display: block; width: 100%; height: clamp(64px, 17vw, 260px); pointer-events: none; }
+:root { --rise-e: clamp(60px, 15vw, 230px); }
+.rise-edge { position: absolute; z-index: 1; left: 0; bottom: calc(100% - 1px); display: block; width: 100%; height: var(--rise-e); pointer-events: none; }
 .hero-rise { position: absolute; inset: 0; isolation: isolate; translate: 0 var(--rise-y, 0px); }
 .clinic-hero-film { translate: 0 calc(var(--rise-y, 0px) * .5); scale: var(--rise-zoom, 1); transform-origin: 50% 35%; }
 .hero-dim { position: absolute; inset: 0; z-index: 20; background: #0d0d0f; opacity: var(--rise-dim, 0); pointer-events: none; }
 
-/* 2 · Story ("Ինչպես ենք աշխատում"): a bigger frame, a shorter pin (three steps, not four
-   screens of scrolling each) and step buttons that also say "scroll". */
+/* 2 · Story ("Ինչպես ենք աշխատում"): a shorter pin (three steps, not four screens of scrolling
+   each), and the step bar joined to the video in one card. */
 .story-backdrop .sx { height: 300svh; }
 @media (min-width: 768px) {
   .story-backdrop .sx .sx-grid {
-    grid-template-columns: min(58vw, calc(100vw - 2 * clamp(32px, 6vw, 96px) - clamp(36px, 4.5vw, 64px) - 270px), 1040px) minmax(240px, 300px);
-    column-gap: clamp(36px, 4.5vw, 64px);
+    grid-template-columns: min(41vw, calc(100vw - 2 * clamp(32px, 6vw, 96px) - clamp(36px, 4.5vw, 64px) - 270px), 740px) minmax(240px, 300px);
+    column-gap: clamp(48px, 6vw, 96px);
   }
 }
 @media (max-width: 767px) { .story-backdrop .sx { height: 260svh; } }
@@ -23,26 +24,42 @@
 .sx .sx-rail { width: 3px; background: rgb(34 35 38 / .2); }
 @media (max-width: 767px) { .sx .sx-rail { left: -10px; } }
 
-.sx-dots { position: absolute; z-index: 3; left: 0; top: calc(100% + 16px); display: flex; align-items: center; gap: 8px; }
-.sx-dot { min-width: 48px; height: 32px; padding: 0 14px; border: 1px solid rgb(34 35 38 / .24); border-radius: 999px; background: transparent; color: var(--hero-ink);
-  font: 600 12px/1 "Montserrat", "Noto Sans Armenian Variable", sans-serif; letter-spacing: .04em; font-variant-numeric: tabular-nums; cursor: pointer;
-  transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease, scale 120ms cubic-bezier(.23, 1, .32, 1); }
-.sx-dot[aria-current="step"] { background: var(--hero-ink); border-color: var(--hero-ink); color: #fff; }
-.sx-dot:active { scale: .96; }
-.sx-dot:focus-visible { outline: 2px solid var(--hero-ink); outline-offset: 2px; }
-@media (hover: hover) and (pointer: fine) { .sx-dot:hover:not([aria-current="step"]) { border-color: var(--hero-ink); } }
-.sx-hint { display: inline-flex; align-items: center; gap: 6px; margin-left: 6px; color: rgb(34 35 38 / .72); font-size: 13px; transition: opacity 300ms ease; }
+/* One card: video on top, step bar under it, the same padding all round. Inner corners (video
+   and white pill) = card corner minus padding, so every curve is concentric. */
+.sx .sx-video { --sx-pad: 8px; --sx-pill-r: 8px; padding: var(--sx-pad); border-radius: 16px; }
+.sx .sx-video video, .sx .sx-video .sx-still { border-radius: var(--sx-pill-r); clip-path: inset(0 round var(--sx-pill-r)); }
+@media (max-width: 767px) { .sx .sx-video { --sx-pad: 4px; border-radius: 12px; } }
+.sx .sx-video-count { display: none; }
+
+.sx-bar { position: relative; height: 40px; margin-top: var(--sx-pad); }
+.sx-bar-row, .sx-bar-pill { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); height: 100%; }
+.sx-bar-pill { position: absolute; inset: 0; background: #fff; pointer-events: none; clip-path: inset(0 66.667% 0 0 round var(--sx-pill-r)); }
+.sx-bar-step { display: grid; place-items: center; height: 100%; padding: 0; border: 0; border-radius: var(--sx-pill-r); background: none; color: rgb(255 255 255 / .62);
+  font: 600 13px/1 "Montserrat", "Noto Sans Armenian Variable", sans-serif; letter-spacing: .06em; font-variant-numeric: tabular-nums; }
+button.sx-bar-step { cursor: pointer; transition: color 160ms ease; -webkit-tap-highlight-color: transparent; }
+.sx-bar-pill .sx-bar-step { color: var(--hero-ink); }
+button.sx-bar-step:focus-visible { outline: 2px solid #fff; outline-offset: -5px; }
+@media (hover: hover) and (pointer: fine) { button.sx-bar-step:hover { color: #fff; } }
+
+.sx-hint { position: absolute; z-index: 3; left: 2px; top: calc(100% + 14px); display: inline-flex; align-items: center; gap: 6px; color: rgb(34 35 38 / .72); font-size: 13px; transition: opacity 300ms ease; pointer-events: none; }
 .sx-hint svg { animation: sx-nudge 1.6s cubic-bezier(.77, 0, .175, 1) infinite; }
 @keyframes sx-nudge { 0%, 100% { translate: 0 -1px; } 50% { translate: 0 3px; } }
 .sx[data-scrolled="true"] .sx-hint { opacity: 0; }
-
-/* Phones: the buttons sit inside the frame's bottom-left corner on a dark pill (the 1/3 badge
-   they replace was there). */
+/* Phones: the cue sits on the top-left corner of the video, on a dark pill. */
 @media (max-width: 767px) {
-  .sx .sx-video-count { display: none; }
-  .sx-dots { top: auto; bottom: 12px; left: 12px; gap: 2px; padding: 3px; border-radius: 999px; background: rgb(0 0 0 / .5); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
-  .sx-dot { min-width: 38px; height: 28px; padding: 0 9px; border: 0; color: #fff; }
-  .sx-dot[aria-current="step"] { background: #fff; color: var(--hero-ink); }
-  .sx-hint { margin: 0 8px 0 4px; color: #fff; font-size: 12px; }
+  .sx-hint { top: 12px; left: 12px; padding: 6px 10px; border-radius: 999px; background: rgb(0 0 0 / .5); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); color: #fff; font-size: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .sx-hint svg { animation: none; } }
+
+/* 1b · Doctors → services: the dark section arrives as a rounded card and opens to full width
+   (clip-path set from DarkBackdrop). Its photo settles from a slight zoom; doctors steps back. */
+.sky-zone .services-section::before { scale: var(--open-zoom, 1); transform-origin: 50% 0; }
+.doc { translate: 0 var(--rise-y, 0px); scale: var(--open-back, 1); transform-origin: 50% 100%; }
+.doc::after { content: ""; position: absolute; inset: 0; z-index: 30; background: #0d0d0f; opacity: var(--rise-dim, 0); pointer-events: none; }
+
+/* 1c · Services → results: the services photo melts into the shared mesh, then the results photos
+   gather from spread-out, tilted positions into the grid (transforms set from Highlights). */
+.sky-zone .services-section::before { -webkit-mask-image: linear-gradient(#000 calc(100% - 26svh), transparent); mask-image: linear-gradient(#000 calc(100% - 26svh), transparent); }
+.dark-backdrop .sky-zone { background: none; }
+#results { overflow-x: clip; }
+#results .hl-photo { transform-origin: 50% 50%; }

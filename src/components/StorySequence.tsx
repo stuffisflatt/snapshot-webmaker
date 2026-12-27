@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { SwapText } from "@/components/HeroHeader";
 import { CLINIC, CONFIG } from "@/lib/clinic";
 import { SCENE_END, STEP_REST, storySettle } from "@/lib/story-scroll";
+import { StoryStepBar } from "@/components/StoryStepBar";
 import { glideTo } from "@/components/SmoothScroll";
 import { STORY_VIDEO_FRAMES, storyFrameIndex, storyFrameSrc } from "@/lib/story-timeline";
 import {
@@ -370,11 +371,11 @@ export function StoryScroll({
           const scale = phone ? 1 + (pose.scale - 1) * 0.2 : pose.scale;
           const aspect = phone ? 4 / 3 : pose.aspect;
           const width = phone
-            ? Math.min(window.innerWidth - 32, Math.max(220, window.innerHeight - 340))
+            ? Math.min(window.innerWidth - 32, Math.max(220, window.innerHeight - 380))
             : Math.min(
                 media.offsetWidth * scale,
                 window.innerWidth - 40,
-                Math.max(180, window.innerHeight - 190) * pose.aspect,
+                Math.max(180, window.innerHeight - 240) * pose.aspect,
               );
           if (!phone || phoneWidth !== width) frame.style.width = `${width}px`;
           if (phone && phoneWidth !== width) {
@@ -641,34 +642,22 @@ export function StoryScroll({
               <span className="sx-video-count" aria-hidden="true">
                 {step + 1}/{STEPS.length}
               </span>
-              {/* Which step is showing, and a cue that this part is scrolled through. */}
-              <div className="sx-dots">
-                {STEPS.map((_, i) => (
-                  <button
-                    key={i}
-                    type="button"
-                    className="sx-dot"
-                    aria-label={`Քայլ ${i + 1}`}
-                    aria-current={i === step ? "step" : undefined}
-                    onClick={() => goStep(i)}
-                  >
-                    {String(i + 1).padStart(2, "0")}
-                  </button>
-                ))}
-                <span className="sx-hint" aria-hidden="true">
-                  Ոլորեք
-                  <svg viewBox="0 0 16 16" width="14" height="14">
-                    <path
-                      d="M8 3v9m0 0-3.5-3.5M8 12l3.5-3.5"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.6"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                </span>
-              </div>
+              {/* Which step is showing (a white pill that slides along with the video), in the same card. */}
+              <StoryStepBar count={STEPS.length} step={step} onStep={goStep} />
+              {/* A cue that this part is scrolled through; fades once the visitor starts. */}
+              <span className="sx-hint" aria-hidden="true">
+                Թերթեք
+                <svg viewBox="0 0 16 16" width="14" height="14">
+                  <path
+                    d="M8 3v9m0 0-3.5-3.5M8 12l3.5-3.5"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </span>
             </div>
           </div>
           <div className="sx-text">

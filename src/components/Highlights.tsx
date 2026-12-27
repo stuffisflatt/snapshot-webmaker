@@ -1,12 +1,59 @@
-import { useEffect, useRef, type CSSProperties } from "react";
+import { useEffect, useRef, type CSSProperties, type RefObject } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SwapText } from "@/components/HeroHeader";
 import { CONFIG } from "@/lib/clinic";
+import { clamp01, easeOutCubic, followScroll } from "@/lib/scroll-follow";
 
 // Before/after photos from the clinic config. A square with a "before" slides its "after" photo
 // aside to reveal it. While results.sample is true, each photo carries the "Նմուշ" (sample) tag.
 const RESULTS = CONFIG.results.items;
+
+/** Where each photo of the 2×2 grid starts: which way it is pushed out (x, y) and its tilt. */
+const SPREAD: [number, number, number][] = [
+  [-1, -1, -7],
+  [1, -1, 6],
+  [-1, 1, 5],
+  [1, 1, -6],
+];
+
+/**
+ * As the results scroll in, the photos start spread apart and tilted and glide together into the
+ * grid, one a beat after another; the copy beside them drifts up into place. Tied to scroll, so it
+ * plays back in reverse. Nothing moves with reduced motion.
+ */
+function useGather(section: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const sec = section.current;
+    const grid = sec?.querySelector<HTMLElement>(".hl-grid");
+    if (!sec || !grid) return;
+    const photos = [...grid.querySelectorAll<HTMLElement>(".hl-photo")];
+    const copy = sec.querySelector<HTMLElement>(".hl-copy");
+    return followScroll(
+      () =>
+        clamp01(
+          (window.innerHeight - grid.getBoundingClientRect().top) / (window.innerHeight * 0.75),
+        ),
+      (v, still) => {
+        const sizes = photos.map((p) => p.offsetWidth);
+        photos.forEach((p, i) => {
+          const k = still ? 0 : 1 - easeOutCubic(clamp01((v - i * 0.07) / 0.79));
+          const [dx, dy, tilt] = SPREAD[i % 4]!;
+          const size = sizes[i] ?? 0;
+          p.style.transform =
+            k < 0.001
+              ? ""
+              : `translate3d(${(dx * size * 0.5 * k).toFixed(1)}px, ${(dy * size * 0.36 * k).toFixed(1)}px, 0) rotate(${(tilt * k).toFixed(2)}deg) scale(${(1 - 0.12 * k).toFixed(4)})`;
+        });
+        if (copy) {
+          const k = still ? 0 : 1 - easeOutCubic(v);
+          copy.style.transform = k < 0.001 ? "" : `translate3d(0, ${(48 * k).toFixed(1)}px, 0)`;
+        }
+      },
+      0.12,
+    );
+  }, [section]);
+}
 
 /** Adds data-in once the element is a fifth of the way into view, so its children can rise in. */
 export function useRevealOnce<T extends HTMLElement>() {
@@ -32,6 +79,7 @@ export function useRevealOnce<T extends HTMLElement>() {
 /** Results: a 2×2 grid of before/after photos on the left, the story of the results on the right. */
 export function Highlights({ onBook }: { onBook: () => void }) {
   const ref = useRevealOnce<HTMLElement>();
+  useGather(ref);
   return (
     <section ref={ref} id="results" className="hl dark-sec" aria-labelledby="results-title">
       <div className="dark-inner hl-layout">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { STEP_REST, storySettle } from "./story-scroll";
+import { STEP_REST, storySettle, stepTrack } from "./story-scroll";
 import { VIDEO_MOVES } from "./story-motion";
 
 describe("storySettle", () => {
@@ -22,5 +22,28 @@ describe("storySettle", () => {
 
   it("puts every step button on a resting frame", () => {
     for (const p of STEP_REST) expect(storySettle(p)).toBeNull();
+  });
+});
+
+describe("stepTrack", () => {
+  it("rests on each step while its frame is at rest", () => {
+    STEP_REST.forEach((p, i) => expect(stepTrack(p)).toBeCloseTo(i, 6));
+  });
+
+  it("travels only during the moves between steps and never past the last step", () => {
+    expect(stepTrack(0.1)).toBe(0);
+    expect(stepTrack(0.32)).toBeGreaterThan(0.4);
+    expect(stepTrack(0.32)).toBeLessThan(0.6);
+    expect(stepTrack(0.95)).toBe(2);
+    expect(stepTrack(1)).toBe(2);
+  });
+
+  it("only moves forward as the scroll moves forward", () => {
+    let prev = -1;
+    for (let p = 0; p <= 1; p += 0.01) {
+      const at = stepTrack(p);
+      expect(at).toBeGreaterThanOrEqual(prev);
+      prev = at;
+    }
   });
 });

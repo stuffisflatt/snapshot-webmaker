@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { ShaderBackground } from "@/components/ui/7777";
+import { followScroll, smoothstep } from "@/lib/scroll-follow";
 
 type RGB = [number, number, number];
 
@@ -33,9 +34,16 @@ const smoother = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
 export function DarkBackdrop({
   children,
   desktopTravelFrom,
+  opensOver,
 }: {
   children: ReactNode;
   desktopTravelFrom?: string;
+  /**
+   * The section before this one (a selector). If given, this section arrives as a rounded card with
+   * margins at the sides and opens out to the full width as it scrolls up, its first photo settling
+   * from a slight zoom, while the section before steps back: it sinks, shrinks a touch and darkens.
+   */
+  opensOver?: string;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const offset = useRef<[number, number]>([...FROM]);
@@ -76,6 +84,37 @@ export function DarkBackdrop({
       window.removeEventListener("resize", schedule);
     };
   }, [desktopTravelFrom]);
+
+  useEffect(() => {
+    const el = root.current;
+    if (!el || !opensOver) return;
+    const photo = el.querySelector<HTMLElement>("#services");
+    return followScroll(
+      () =>
+        Math.min(
+          1,
+          Math.max(0, (window.innerHeight - el.getBoundingClientRect().top) / window.innerHeight),
+        ),
+      (v, still) => {
+        const back = document.querySelector<HTMLElement>(opensOver);
+        const vw = window.innerWidth;
+        const open = still ? 1 : smoothstep(0.08, 1, v);
+        const side = Math.min(96, Math.max(14, vw * 0.06)) * (1 - open);
+        const round = Math.min(44, Math.max(24, vw * 0.032)) * (1 - open);
+        el.style.clipPath =
+          open >= 0.999 ? "" : `inset(0 ${side.toFixed(1)}px round ${round.toFixed(1)}px)`;
+        photo?.style.setProperty("--open-zoom", (1 + 0.12 * (1 - open)).toFixed(4));
+        if (back) {
+          back.style.setProperty(
+            "--rise-y",
+            still ? "0px" : `${Math.round(v * 0.2 * window.innerHeight)}px`,
+          );
+          back.style.setProperty("--open-back", still ? "1" : (1 - 0.05 * v).toFixed(4));
+          back.style.setProperty("--rise-dim", still ? "0" : (0.5 * v).toFixed(3));
+        }
+      },
+    );
+  }, [opensOver]);
 
   return (
     <div ref={root} className="dark-backdrop">
