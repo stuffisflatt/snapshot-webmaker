@@ -25,6 +25,8 @@ export function useSmoothScroll() {
       allowNestedScroll: true,
     });
     lenis = instance;
+    // Local checks drive the page to exact scroll positions.
+    if (import.meta.env.DEV) (window as unknown as { __lenis?: Lenis }).__lenis = instance;
 
     // In-page links glide to their section (Lenis applies each section's scroll-margin-top itself).
     const onClick = (event: MouseEvent) => {

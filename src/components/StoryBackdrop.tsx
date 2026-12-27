@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { ShaderBackground } from "@/components/ui/7777";
+import { RiseEdge } from "@/components/RiseEdge";
 
 type RGB = [number, number, number];
 
@@ -121,6 +122,7 @@ export function StoryBackdrop({ children }: { children: ReactNode }) {
 
   return (
     <div ref={root} className="story-backdrop">
+      <RiseEdge under=".clinic-hero" fill="#fff" />
       <div className="story-backdrop-layer" aria-hidden="true">
         <div className="story-backdrop-pin">
           <ShaderBackground colors={MESH_COLORS} offsetRef={offset} colorsRef={colors} />

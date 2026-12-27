@@ -178,65 +178,48 @@ export function HeroHeader({ onBook }: { onBook: () => void }) {
       <NavHeader onBook={onBook} />
       <section ref={hero} className="clinic-hero" aria-labelledby="clinic-hero-title">
         <MobileNav />
-        <div className="clinic-hero-shader" aria-hidden="true">
-          <ShaderBackground />
-        </div>
-        <HeroDots containerRef={hero} />
-        <div className="clinic-hero-film" aria-hidden="true">
-          <video
-            ref={video}
-            onPlaying={() => setPlaying(true)}
-            muted
-            loop
-            playsInline
-            preload="none"
-            poster={media.hero[CONFIG.hero.poster] ?? CONFIG.hero.poster}
-            disablePictureInPicture
-          >
-            <source
-              src={media.hero[CONFIG.hero.videoPhone] ?? CONFIG.hero.videoPhone}
-              type="video/mp4"
-              media="(max-width: 767px)"
-            />
-            <source src={media.hero[CONFIG.hero.video] ?? CONFIG.hero.video} type="video/mp4" />
-          </video>
-          {!playing && <span className="film-loading" />}
-        </div>
+        {/* Everything that sinks away while the next section rises over the hero (RiseEdge). */}
+        <div className="hero-rise">
+          <div className="clinic-hero-shader" aria-hidden="true">
+            <ShaderBackground grain={0} />
+          </div>
+          <HeroDots containerRef={hero} />
+          <div className="clinic-hero-film" aria-hidden="true">
+            <video
+              ref={video}
+              onPlaying={() => setPlaying(true)}
+              muted
+              loop
+              playsInline
+              preload="none"
+              poster={media.hero[CONFIG.hero.poster] ?? CONFIG.hero.poster}
+              disablePictureInPicture
+            >
+              <source
+                src={media.hero[CONFIG.hero.videoPhone] ?? CONFIG.hero.videoPhone}
+                type="video/mp4"
+                media="(max-width: 767px)"
+              />
+              <source src={media.hero[CONFIG.hero.video] ?? CONFIG.hero.video} type="video/mp4" />
+            </video>
+            {!playing && <span className="film-loading" />}
+          </div>
 
-        <h1 id="clinic-hero-title" className="clinic-headline">
-          <HeadlineRow />
-        </h1>
-        <div className="clinic-headline clinic-headline-light" aria-hidden="true">
-          <HeadlineRow />
-        </div>
-        <div
-          className="clinic-headline clinic-headline-light clinic-headline-tint"
-          aria-hidden="true"
-        >
-          <HeadlineRow />
-        </div>
-
-        {/* Phones: the rating as its own layer in the hero, so Safari blends it with the photo like the headline. */}
-        <div className="hero-rating-m" aria-hidden="true">
-          <span aria-hidden="true">★★★★★</span>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              fill="currentColor"
-              d="M21.35 11.1h-9.17v2.98h5.27c-.48 2.5-2.6 3.92-5.27 3.92a6 6 0 1 1 3.93-10.53l2.23-2.23A9.1 9.1 0 1 0 12.18 21c5.25 0 9.46-3.8 9.46-9 0-.3-.1-.6-.29-.9z"
-            />
-          </svg>
-          <span>
-            {CLINIC.ratingCount}
-            <span className="hero-rating-word"> reviews</span>
-          </span>
-        </div>
-        <div className="clinic-hero-tagline">
-          <p className="hero-value">{lines(CONFIG.hero.value)}</p>
+          <h1 id="clinic-hero-title" className="clinic-headline">
+            <HeadlineRow />
+          </h1>
+          <div className="clinic-headline clinic-headline-light" aria-hidden="true">
+            <HeadlineRow />
+          </div>
           <div
-            className="clinic-hero-rating"
-            role="img"
-            aria-label={`Google-ում ${CONFIG.rating.value} գնահատական, ${CLINIC.ratingCount} կարծիք`}
+            className="clinic-headline clinic-headline-light clinic-headline-tint"
+            aria-hidden="true"
           >
+            <HeadlineRow />
+          </div>
+
+          {/* Phones: the rating as its own layer in the hero, so Safari blends it with the photo like the headline. */}
+          <div className="hero-rating-m" aria-hidden="true">
             <span aria-hidden="true">★★★★★</span>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path
@@ -249,47 +232,68 @@ export function HeroHeader({ onBook }: { onBook: () => void }) {
               <span className="hero-rating-word"> reviews</span>
             </span>
           </div>
-          <ul>
-            {CONFIG.hero.chips.map((chip) => (
-              <li key={chip}>{chip}</li>
-            ))}
-          </ul>
-          <RotatingTagline />
-        </div>
+          <div className="clinic-hero-tagline">
+            <p className="hero-value">{lines(CONFIG.hero.value)}</p>
+            <div
+              className="clinic-hero-rating"
+              role="img"
+              aria-label={`Google-ում ${CONFIG.rating.value} գնահատական, ${CLINIC.ratingCount} կարծիք`}
+            >
+              <span aria-hidden="true">★★★★★</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  fill="currentColor"
+                  d="M21.35 11.1h-9.17v2.98h5.27c-.48 2.5-2.6 3.92-5.27 3.92a6 6 0 1 1 3.93-10.53l2.23-2.23A9.1 9.1 0 1 0 12.18 21c5.25 0 9.46-3.8 9.46-9 0-.3-.1-.6-.29-.9z"
+                />
+              </svg>
+              <span>
+                {CLINIC.ratingCount}
+                <span className="hero-rating-word"> reviews</span>
+              </span>
+            </div>
+            <ul>
+              {CONFIG.hero.chips.map((chip) => (
+                <li key={chip}>{chip}</li>
+              ))}
+            </ul>
+            <RotatingTagline />
+          </div>
 
-        {/* Desktop: one short white line on the video half, level with the fact tags. */}
-        <p className="hero-statement hero-statement-right">{CONFIG.hero.statement}</p>
+          {/* Desktop: one short white line on the video half, level with the fact tags. */}
+          <p className="hero-statement hero-statement-right">{CONFIG.hero.statement}</p>
 
-        <a
-          className="clinic-location"
-          href={CLINIC.yandex}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <span>Մեր հասցեն</span>
-          <strong>{lines(CONFIG.contact.addressLines)}</strong>
-          <small>
-            {fill(CONFIG.hero.locationNote)} <ArrowUpRight size={14} />
-          </small>
-        </a>
-        <div className="clinic-hero-ctas">
-          <button className="clinic-hero-cta clinic-hero-cta-book" onClick={onBook}>
-            <CalendarCheck size={21} />
-            <SwapText text="Ամրագրել այցը" hover="Ընտրել ժամը" />
-            <ArrowUpRight size={21} />
-          </button>
           <a
-            className="clinic-hero-cta clinic-hero-cta-call"
-            href="#contact"
-            onClick={(event) => {
-              event.preventDefault();
-              openContact();
-            }}
+            className="clinic-location"
+            href={CLINIC.yandex}
+            target="_blank"
+            rel="noopener noreferrer"
           >
-            <Phone size={21} />
-            <SwapText text="Կապ մեզ հետ" hover="Գրել կամ զանգել" />
-            <ArrowUpRight size={21} />
+            <span>Մեր հասցեն</span>
+            <strong>{lines(CONFIG.contact.addressLines)}</strong>
+            <small>
+              {fill(CONFIG.hero.locationNote)} <ArrowUpRight size={14} />
+            </small>
           </a>
+          <div className="clinic-hero-ctas">
+            <button className="clinic-hero-cta clinic-hero-cta-book" onClick={onBook}>
+              <CalendarCheck size={21} />
+              <SwapText text="Ամրագրել այցը" hover="Ընտրել ժամը" />
+              <ArrowUpRight size={21} />
+            </button>
+            <a
+              className="clinic-hero-cta clinic-hero-cta-call"
+              href="#contact"
+              onClick={(event) => {
+                event.preventDefault();
+                openContact();
+              }}
+            >
+              <Phone size={21} />
+              <SwapText text="Կապ մեզ հետ" hover="Գրել կամ զանգել" />
+              <ArrowUpRight size={21} />
+            </a>
+          </div>
+          <span className="hero-dim" aria-hidden="true" />
         </div>
       </section>
     </>

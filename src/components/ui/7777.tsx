@@ -330,8 +330,11 @@ export function ShaderBackground({
   colors = UNIFORMS.colors,
   offsetRef,
   colorsRef,
+  grain = UNIFORMS.grain,
 }: {
   className?: string;
+  /** Film-grain strength; 0 turns it off. */
+  grain?: number;
   colors?: [number, number, number][];
   offsetRef?: { current: [number, number] };
   colorsRef?: { current: [number, number, number][] };
@@ -391,7 +394,7 @@ export function ShaderBackground({
       UNIFORMS.brightness,
       UNIFORMS.saturation,
     );
-    gl.uniform4f(uni.finish, UNIFORMS.hue, UNIFORMS.vignette, UNIFORMS.blur, UNIFORMS.grain);
+    gl.uniform4f(uni.finish, UNIFORMS.hue, UNIFORMS.vignette, UNIFORMS.blur, grain);
     gl.uniform4f(uni.transform, UNIFORMS.seed, UNIFORMS.rotate, UNIFORMS.drift, UNIFORMS.oklab);
     gl.uniform4f(
       uni.cursor,
@@ -581,7 +584,7 @@ export function ShaderBackground({
       }, 0);
       pendingContextReleases.set(canvas, releaseTimer);
     };
-  }, [colors, colorsRef, offsetRef]);
+  }, [colors, colorsRef, offsetRef, grain]);
 
   return (
     <canvas

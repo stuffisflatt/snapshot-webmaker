@@ -1,0 +1,8 @@
+/* Motion from the "$500 vs $20,000 website" reel: section rise, parallax, scroll entrances,
+   cursor and micro interactions. Loaded last so it can refine earlier rules. */
+
+/* 1 · Section transition: the story rises over the hero with a curved top (RiseEdge). */
+.rise-edge { position: absolute; z-index: 1; left: 0; bottom: calc(100% - 1px); display: block; width: 100%; height: clamp(64px, 17vw, 260px); pointer-events: none; }
+.hero-rise { position: absolute; inset: 0; isolation: isolate; translate: 0 var(--rise-y, 0px); }
+.clinic-hero-film { translate: 0 calc(var(--rise-y, 0px) * .5); scale: var(--rise-zoom, 1); transform-origin: 50% 35%; }
+.hero-dim { position: absolute; inset: 0; z-index: 20; background: #0d0d0f; opacity: var(--rise-dim, 0); pointer-events: none; }
