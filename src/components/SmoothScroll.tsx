@@ -15,6 +15,18 @@ export function setSmoothScrollPaused(paused: boolean) {
  * so sticky sections and every scroll-linked animation keep working; touch scrolling stays native
  * on phones, and visitors who ask for reduced motion keep the browser's own scrolling.
  */
+/** Glide the page to `y`: through Lenis when it runs, else the browser (instant with reduced motion). */
+export function glideTo(y: number, duration = 0.8) {
+  if (lenis) lenis.scrollTo(y, { duration });
+  else
+    window.scrollTo({
+      top: y,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "instant"
+        : "smooth",
+    });
+}
+
 export function useSmoothScroll() {
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;

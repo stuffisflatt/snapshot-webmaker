@@ -5,7 +5,8 @@ import { ArrowUpRight, CalendarCheck, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SwapText } from "@/components/HeroHeader";
 import { CLINIC, CONFIG } from "@/lib/clinic";
-import { storyScrollDelta } from "@/lib/story-scroll";
+import { SCENE_END, STEP_REST, storySettle } from "@/lib/story-scroll";
+import { glideTo } from "@/components/SmoothScroll";
 import { STORY_VIDEO_FRAMES, storyFrameIndex, storyFrameSrc } from "@/lib/story-timeline";
 import {
   activeStep,
@@ -369,7 +370,7 @@ export function StoryScroll({
           const scale = phone ? 1 + (pose.scale - 1) * 0.2 : pose.scale;
           const aspect = phone ? 4 / 3 : pose.aspect;
           const width = phone
-            ? Math.min(window.innerWidth - 56, Math.max(220, window.innerHeight - 340))
+            ? Math.min(window.innerWidth - 32, Math.max(220, window.innerHeight - 340))
             : Math.min(
                 media.offsetWidth * scale,
                 window.innerWidth - 40,
@@ -503,45 +504,44 @@ export function StoryScroll({
       }
       syncVideo();
     }
+    // Media showcase: the frame arrives a little small and grows to full size as the section
+    // rises into place (scale only, so the layout never shifts).
+    const media = section.querySelector<HTMLElement>(".sx-media");
+    let scrolled = false;
+    // When scrolling stops with the frame halfway through a move, glide to the nearer end of it.
+    // Any new scroll interrupts the glide; a finger resting on the screen blocks it.
+    let settleTimer = 0,
+      touching = false;
+    const onTouch = (event: TouchEvent) => {
+      touching = event.type === "touchstart";
+    };
+    const settle = () => {
+      if (disposed || touching || reduced.matches || target <= 0 || target >= 1) return;
+      const p = storySettle(sceneProgress(target));
+      if (p === null) return;
+      glideTo(window.scrollY + storyRect().top + p * SCENE_END * scrollMetrics().range, 0.7);
+    };
     const update = () => {
-      target = Math.min(1, Math.max(0, -storyRect().top / scrollMetrics().range));
+      const rect = storyRect();
+      target = Math.min(1, Math.max(0, -rect.top / scrollMetrics().range));
+      if (media) {
+        const arrive = Math.min(1, Math.max(0, 1 - rect.top / window.innerHeight));
+        media.style.scale = reduced.matches ? "" : String(0.86 + 0.14 * (1 - (1 - arrive) ** 3));
+      }
+      if (scrolled !== target > 0.03) {
+        scrolled = target > 0.03;
+        section.dataset["scrolled"] = String(scrolled);
+      }
+      clearTimeout(settleTimer);
+      settleTimer = window.setTimeout(settle, 220);
       schedule();
     };
-    // The browser owns scrolling. Only oversized wheel input is bounded;
-    // visual easing never moves the page or waits for a decoded frame.
+    window.addEventListener("touchstart", onTouch, { passive: true });
+    window.addEventListener("touchend", onTouch, { passive: true });
+    window.addEventListener("touchcancel", onTouch, { passive: true });
+    // The browser (through Lenis) owns scrolling; nothing here holds or caps the wheel.
     const onScroll = () => {
       if (visible) update();
-    };
-    const onWheel = (event: WheelEvent) => {
-      if (
-        !event.cancelable ||
-        event.ctrlKey ||
-        event.metaKey ||
-        !event.deltaY ||
-        Math.abs(event.deltaX) > Math.abs(event.deltaY)
-      )
-        return;
-      if (
-        event.target instanceof Element &&
-        event.target.closest("input, textarea, select, [contenteditable=true], [role=dialog]")
-      )
-        return;
-      const y = window.scrollY;
-      const start = y + storyRect().top;
-      const pixels =
-        event.deltaY *
-        (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? window.innerHeight : 1);
-      const allowed = storyScrollDelta(
-        y,
-        pixels,
-        start,
-        start + scrollMetrics().range,
-        window.innerHeight,
-      );
-      if (allowed !== pixels) {
-        event.preventDefault();
-        window.scrollBy({ top: allowed, behavior: "instant" });
-      }
     };
     const observer = new IntersectionObserver(
       (entries) => {
@@ -556,7 +556,6 @@ export function StoryScroll({
     );
     observer.observe(section);
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("wheel", onWheel, { passive: false });
     window.addEventListener("resize", update);
     window.addEventListener("resize", forgetTags);
     reduced.addEventListener("change", update);
@@ -580,7 +579,10 @@ export function StoryScroll({
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", update);
       window.removeEventListener("resize", forgetTags);
-      window.removeEventListener("wheel", onWheel);
+      window.removeEventListener("touchstart", onTouch);
+      window.removeEventListener("touchend", onTouch);
+      window.removeEventListener("touchcancel", onTouch);
+      clearTimeout(settleTimer);
       reduced.removeEventListener("change", update);
       cancelAnimationFrame(imageRaf);
       refreshFrame.current = null;
@@ -588,6 +590,15 @@ export function StoryScroll({
       video?.removeEventListener("seeked", syncVideo);
     };
   }, [phone, blobSrc, stills]);
+
+  // Step buttons glide to the point where that step is fully shown.
+  const goStep = (i: number) => {
+    const section = ref.current;
+    if (!section) return;
+    const range = Math.max(1, section.offsetHeight - window.innerHeight);
+    const top = window.scrollY + section.getBoundingClientRect().top;
+    glideTo(top + (STEP_REST[i] ?? 0) * SCENE_END * range + (i === 0 ? 1 : 0), 1);
+  };
 
   return (
     <section ref={ref} id="how" aria-label="Ինչպես ենք աշխատում" className="sx" data-step={step}>
@@ -608,8 +619,8 @@ export function StoryScroll({
                   src={storyFrameSrc(0)}
                   alt=""
                   aria-hidden="true"
-                  width={720}
-                  height={405}
+                  width={1280}
+                  height={720}
                   decoding="async"
                 />
               ) : (
@@ -630,6 +641,34 @@ export function StoryScroll({
               <span className="sx-video-count" aria-hidden="true">
                 {step + 1}/{STEPS.length}
               </span>
+              {/* Which step is showing, and a cue that this part is scrolled through. */}
+              <div className="sx-dots">
+                {STEPS.map((_, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    className="sx-dot"
+                    aria-label={`Քայլ ${i + 1}`}
+                    aria-current={i === step ? "step" : undefined}
+                    onClick={() => goStep(i)}
+                  >
+                    {String(i + 1).padStart(2, "0")}
+                  </button>
+                ))}
+                <span className="sx-hint" aria-hidden="true">
+                  Ոլորեք
+                  <svg viewBox="0 0 16 16" width="14" height="14">
+                    <path
+                      d="M8 3v9m0 0-3.5-3.5M8 12l3.5-3.5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.6"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </span>
+              </div>
             </div>
           </div>
           <div className="sx-text">
