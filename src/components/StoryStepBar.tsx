@@ -1,18 +1,18 @@
 import { useEffect, useRef } from "react";
-import { sceneProgress } from "@/lib/story-motion";
-import { stepTrack } from "@/lib/story-scroll";
+import { stepGlide, stepLine } from "@/lib/story-scroll";
 
-/** Seconds each edge of the white pill takes to catch up: the front edge leads, the back one trails. */
-const LEAD = 0.06;
-const TRAIL = 0.14;
-const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
+/** Seconds the pill's back edge takes to catch up with its front edge (a short stretch in motion). */
+const TRAIL = 0.09;
 
 /**
- * The step bar at the bottom of the story's video card: 01 · 02 · 03 on the card's dark colour,
- * with a white pill that slides from step to step as the video moves between them. Its front edge
- * leads and its back edge trails, so it stretches a little while travelling and settles back to one
- * step's width. The numbers are drawn twice: white on the card, black on the pill layer, which is
- * clipped to the pill, so each digit turns black exactly where the white covers it.
+ * The step bar at the bottom of the story's video card: a compact 01 · 02 · 03 group on the left
+ * and a progress line filling the rest of the bar. The white pill in the group follows the scroll
+ * directly, from the moment the section's top reaches the middle of the screen; it arrives on 02
+ * and 03 exactly when those steps come to rest and moves with every bit of scroll in between
+ * (stepGlide). Its front edge is glued to the scroll; only the back edge trails for a moment, so
+ * it stretches a little while moving and closes up when the scroll stops. The numbers are drawn
+ * twice (white on the card, black on a pill layer clipped to the pill), so each digit turns black
+ * exactly where the white covers it.
  *
  * With reduced motion the pill sits on the current step and does not stretch.
  */
@@ -25,50 +25,50 @@ export function StoryStepBar({
   step: number;
   onStep: (i: number) => void;
 }) {
-  const bar = useRef<HTMLDivElement>(null);
+  const group = useRef<HTMLDivElement>(null);
   const pill = useRef<HTMLDivElement>(null);
+  const fill = useRef<HTMLSpanElement>(null);
+  const current = useRef(step);
+  current.current = step;
 
   useEffect(() => {
-    const el = bar.current;
+    const el = group.current;
     const top = pill.current;
+    const line = fill.current;
     const section = el?.closest<HTMLElement>(".sx");
-    if (!el || !top || !section) return;
+    if (!el || !top || !line || !section) return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     let raf = 0;
-    let left = -1; // edges, in steps (0 … count)
-    let right = -1;
+    let back = -1; // the trailing edge, in steps
     let lastTime = 0;
     let lastKey = "";
 
     const frame = (now: number) => {
       raf = 0;
-      const range = Math.max(1, section.offsetHeight - window.innerHeight);
-      const p = sceneProgress(clamp01(-section.getBoundingClientRect().top / range));
+      const vh = window.innerHeight;
+      const range = Math.max(1, section.offsetHeight - vh);
+      const scrolled = vh * 0.5 - section.getBoundingClientRect().top;
       const still = reduced.matches;
-      const at = still ? Math.round(stepTrack(p)) : stepTrack(p);
-      // After a pause the first step counts as one frame, so motion always eases in from rest.
+      const at = still ? current.current : stepGlide(scrolled, vh, range);
       const dt = lastTime ? Math.min(0.05, (now - lastTime) / 1000) : 1 / 60;
       lastTime = now;
-      if (left < 0 || still) {
-        left = at;
-        right = at + 1;
-      } else {
-        const forward = at > left;
-        const fast = 1 - Math.exp(-dt / LEAD);
-        const slow = 1 - Math.exp(-dt / TRAIL);
-        left += (at - left) * (forward ? slow : fast);
-        right += (at + 1 - right) * (forward ? fast : slow);
-        if (Math.abs(at - left) < 0.002) left = at;
-        if (Math.abs(at + 1 - right) < 0.002) right = at + 1;
+      if (back < 0 || still) back = at;
+      else {
+        back += (at - back) * (1 - Math.exp(-dt / TRAIL));
+        if (Math.abs(at - back) < 0.002) back = at;
       }
       const w = el.clientWidth;
       const seg = w / count;
-      const key = `${Math.round(left * seg * 10)}|${Math.round(right * seg * 10)}|${w}`;
+      const left = Math.min(at, back) * seg;
+      const right = (Math.max(at, back) + 1) * seg;
+      const lineTo = still ? (current.current + 1) / count : stepLine(scrolled, vh, range);
+      const key = `${Math.round(left * 10)}|${Math.round(right * 10)}|${w}|${Math.round(lineTo * 1000)}`;
       if (key !== lastKey) {
         lastKey = key;
-        top.style.clipPath = `inset(0 ${(w - right * seg).toFixed(1)}px 0 ${(left * seg).toFixed(1)}px round var(--sx-pill-r))`;
+        top.style.clipPath = `inset(0 ${(w - right).toFixed(1)}px 0 ${left.toFixed(1)}px round var(--sx-pill-r))`;
+        line.style.transform = `scaleX(${lineTo.toFixed(4)})`;
       }
-      if (left !== at || right !== at + 1) schedule();
+      if (back !== at) schedule();
       else lastTime = 0;
     };
     const schedule = () => {
@@ -82,7 +82,6 @@ export function StoryStepBar({
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", reset);
     reduced.addEventListener("change", reset);
-    // The card changes width as the video moves; keep the pill on its step.
     const ro = new ResizeObserver(reset);
     ro.observe(el);
     return () => {
@@ -94,30 +93,41 @@ export function StoryStepBar({
     };
   }, [count]);
 
+  // With reduced motion the pill only changes when the step does.
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+      window.dispatchEvent(new Event("scroll"));
+  }, [step]);
+
   const labels = Array.from({ length: count }, (_, i) => String(i + 1).padStart(2, "0"));
   return (
-    <div ref={bar} className="sx-bar">
-      <div className="sx-bar-row">
-        {labels.map((label, i) => (
-          <button
-            key={label}
-            type="button"
-            className="sx-bar-step"
-            aria-label={`Քայլ ${i + 1}`}
-            aria-current={i === step ? "step" : undefined}
-            onClick={() => onStep(i)}
-          >
-            {label}
-          </button>
-        ))}
+    <div className="sx-bar">
+      <div ref={group} className="sx-bar-group">
+        <div className="sx-bar-row">
+          {labels.map((label, i) => (
+            <button
+              key={label}
+              type="button"
+              className="sx-bar-step"
+              aria-label={`Քայլ ${i + 1}`}
+              aria-current={i === step ? "step" : undefined}
+              onClick={() => onStep(i)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <div ref={pill} className="sx-bar-pill" aria-hidden="true">
+          {labels.map((label) => (
+            <span key={label} className="sx-bar-step">
+              {label}
+            </span>
+          ))}
+        </div>
       </div>
-      <div ref={pill} className="sx-bar-pill" aria-hidden="true">
-        {labels.map((label) => (
-          <span key={label} className="sx-bar-step">
-            {label}
-          </span>
-        ))}
-      </div>
+      <span className="sx-bar-line" aria-hidden="true">
+        <span ref={fill} className="sx-bar-fill" />
+      </span>
     </div>
   );
 }

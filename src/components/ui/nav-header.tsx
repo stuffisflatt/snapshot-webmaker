@@ -26,26 +26,51 @@ const measure = (tab: HTMLLIElement): CursorPosition => ({
 // The pill rests on the booking tab and only leaves it while another tab is hovered.
 function NavHeader({ onBook }: { onBook: () => void }) {
   const [position, setPosition] = useState<CursorPosition | null>(null);
+  // While the bar itself is resizing, the pill moves with it instead of springing after it.
+  const [instant, setInstant] = useState(false);
   const bookTab = useRef<HTMLLIElement>(null);
   const list = useRef<HTMLUListElement>(null);
+  const header = useRef<HTMLElement>(null);
   const goHome = useCallback(() => {
+    setInstant(false);
+    if (bookTab.current) setPosition(measure(bookTab.current));
+  }, []);
+  const follow = useCallback(() => {
+    setInstant(true);
     if (bookTab.current) setPosition(measure(bookTab.current));
   }, []);
 
   useEffect(() => {
     goHome();
     window.addEventListener("resize", goHome);
-    return () => window.removeEventListener("resize", goHome);
-  }, [goHome]);
+    // The bar changes width when it drops into its compact shape: keep the pill on its tab.
+    const ro = new ResizeObserver(follow);
+    if (list.current) ro.observe(list.current);
+    return () => {
+      window.removeEventListener("resize", goHome);
+      ro.disconnect();
+    };
+  }, [goHome, follow]);
 
-  // How far down the page the visitor is: a thin line along the bottom of the pill (CSS ::after).
+  // Once the story has risen past mid-screen the bar drops into a compact, rounder shape with a
+  // short liquid bulge (data-mini, data-drop; CSS), and a white line inside it shows how far down
+  // the page the visitor is (--page-progress). Back over the hero it returns to full width.
   useEffect(() => {
     let raf = 0;
+    let mini = false;
     const frame = () => {
       raf = 0;
       const max = document.documentElement.scrollHeight - window.innerHeight;
       const p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
       list.current?.style.setProperty("--page-progress", p.toFixed(4));
+      const story = document.getElementById("how");
+      const next = story ? story.getBoundingClientRect().top < window.innerHeight * 0.5 : p > 0.08;
+      const el = header.current;
+      if (el && next !== mini) {
+        mini = next;
+        el.dataset["mini"] = String(next);
+        el.dataset["drop"] = next ? "in" : "out";
+      }
     };
     const schedule = () => {
       if (!raf) raf = requestAnimationFrame(frame);
@@ -61,7 +86,15 @@ function NavHeader({ onBook }: { onBook: () => void }) {
   }, []);
 
   return (
-    <header className="site-nav" onMouseLeave={goHome}>
+    <header
+      ref={header}
+      className="site-nav"
+      data-mini="false"
+      onMouseLeave={goHome}
+      onAnimationEnd={(event) => {
+        if (event.target === header.current) delete header.current.dataset["drop"];
+      }}
+    >
       <ul
         ref={list}
         className="nav-list relative isolate mx-auto grid w-[355px] grid-cols-5 border-2 border-transparent md:w-[min(1155px,calc(100vw-32px))] md:p-1"
@@ -82,7 +115,7 @@ function NavHeader({ onBook }: { onBook: () => void }) {
           </button>
         </li>
 
-        {position && <Cursor position={position} />}
+        {position && <Cursor position={position} instant={instant} />}
       </ul>
     </header>
   );
@@ -113,11 +146,12 @@ const Tab = ({
   );
 };
 
-const Cursor = ({ position }: { position: CursorPosition }) => {
+const Cursor = ({ position, instant }: { position: CursorPosition; instant: boolean }) => {
   return (
     <motion.li
       initial={false}
       animate={position}
+      {...(instant ? { transition: { duration: 0 } } : {})}
       aria-hidden="true"
       className="absolute top-0 z-0 h-6 rounded-[10px] bg-white md:top-1"
     />

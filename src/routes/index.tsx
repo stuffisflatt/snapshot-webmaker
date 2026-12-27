@@ -63,7 +63,8 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-const REVIEWS: Review[] = CONFIG.reviews.filter((review) => !review.sample);
+// Sample reviews carry a "Նմուշ" tag on screen; replace them with real ones before launch.
+const REVIEWS: Review[] = CONFIG.reviews;
 // The last question is the booking flow's own: when you can write and when the clinic calls.
 const FAQ = [
   ...CONFIG.faq.map((f) => ({ q: f.q, a: fill(f.a) })),
@@ -100,7 +101,7 @@ function Index() {
 
         {/* Services, results and reviews share one moving dark mesh. On desktop the services photo
             covers it; on phones it runs unbroken through all three. */}
-        <DarkBackdrop desktopTravelFrom="#results" opensOver="#doctors">
+        <DarkBackdrop desktopTravelFrom="#results" roundedTop>
           <div className="sky-zone">
             {/* Services */}
             <section id="services" className="services-section scroll-mt-20 px-5 py-20">

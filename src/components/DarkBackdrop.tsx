@@ -34,16 +34,15 @@ const smoother = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
 export function DarkBackdrop({
   children,
   desktopTravelFrom,
-  opensOver,
+  roundedTop,
 }: {
   children: ReactNode;
   desktopTravelFrom?: string;
   /**
-   * The section before this one (a selector). If given, this section arrives as a rounded card with
-   * margins at the sides and opens out to the full width as it scrolls up, its first photo settling
-   * from a slight zoom, while the section before steps back: it sinks, shrinks a touch and darkens.
+   * Rounded top corners on the full-width section that stay round while it scrolls up, and only
+   * at the very end, as its top reaches the top of the screen, flatten smoothly into a full-screen edge.
    */
-  opensOver?: string;
+  roundedTop?: boolean;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const offset = useRef<[number, number]>([...FROM]);
@@ -87,37 +86,23 @@ export function DarkBackdrop({
 
   useEffect(() => {
     const el = root.current;
-    if (!el || !opensOver) return;
-    const photo = el.querySelector<HTMLElement>("#services");
+    if (!el || !roundedTop) return;
     return followScroll(
-      () =>
-        Math.min(
-          1,
-          Math.max(0, (window.innerHeight - el.getBoundingClientRect().top) / window.innerHeight),
-        ),
+      // 1 while the top is more than 16% of the screen below the top edge, 0 once it reaches it.
+      () => Math.min(1, Math.max(0, el.getBoundingClientRect().top / (window.innerHeight * 0.16))),
       (v, still) => {
-        const back = document.querySelector<HTMLElement>(opensOver);
-        const vw = window.innerWidth;
-        const open = still ? 1 : smoothstep(0.08, 1, v);
-        const side = Math.min(96, Math.max(14, vw * 0.06)) * (1 - open);
-        const round = Math.min(44, Math.max(24, vw * 0.032)) * (1 - open);
+        const r = Math.min(44, Math.max(24, window.innerWidth * 0.032)) * smoothstep(0, 1, v);
         el.style.clipPath =
-          open >= 0.999 ? "" : `inset(0 ${side.toFixed(1)}px round ${round.toFixed(1)}px)`;
-        photo?.style.setProperty("--open-zoom", (1 + 0.12 * (1 - open)).toFixed(4));
-        if (back) {
-          back.style.setProperty(
-            "--rise-y",
-            still ? "0px" : `${Math.round(v * 0.2 * window.innerHeight)}px`,
-          );
-          back.style.setProperty("--open-back", still ? "1" : (1 - 0.05 * v).toFixed(4));
-          back.style.setProperty("--rise-dim", still ? "0" : (0.5 * v).toFixed(3));
-        }
+          r < 0.05 || (still && v === 0)
+            ? ""
+            : `inset(0 round ${r.toFixed(1)}px ${r.toFixed(1)}px 0 0)`;
       },
+      0.08,
     );
-  }, [opensOver]);
+  }, [roundedTop]);
 
   return (
-    <div ref={root} className="dark-backdrop">
+    <div ref={root} className="dark-backdrop" data-rounded={roundedTop ? "" : undefined}>
       <div className="dark-backdrop-layer" aria-hidden="true">
         <div className="dark-backdrop-pin">
           <ShaderBackground colors={MESH_COLORS} offsetRef={offset} />

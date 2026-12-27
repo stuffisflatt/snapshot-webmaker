@@ -17,16 +17,29 @@ export function storySettle(p: number): number | null {
   return null;
 }
 
+/** Scene progress at which steps 02 and 03 come to rest: the ends of the first two frame moves. */
+const ARRIVE = VIDEO_MOVES.slice(0, STEP_REST.length - 1).map(([, b]) => b);
+
 /**
- * Where the step bar's white pill sits, in steps (0 = on 01, 1 = on 02, 2 = on 03): it travels
- * from one step to the next during the frame move between them, easing in and out like the
- * frame, and rests on a step between moves. The last move (the frame leaving) does not move it.
+ * Where the step bar's white pill sits, in steps (0 = on 01, 1 = on 02, 2 = on 03), from how far
+ * the page has scrolled since the story's top reached mid-screen (`scrolled`, px). Linear in the
+ * scroll, so it moves with every bit of scrolling: 01 → 02 between mid-screen and the moment step
+ * 02 comes to rest, 02 → 03 until step 03 is at rest, then it stays on 03.
  */
-export function stepTrack(p: number): number {
-  let at = 0;
-  for (const [a, b] of VIDEO_MOVES.slice(0, STEP_REST.length - 1)) {
-    const t = Math.min(1, Math.max(0, (p - a) / (b - a)));
-    at += t * t * (3 - 2 * t);
+export function stepGlide(scrolled: number, viewport: number, range: number): number {
+  const lead = viewport * 0.5;
+  const stops = [0, ...ARRIVE.map((p) => lead + p * SCENE_END * range)];
+  const d = Math.max(0, scrolled);
+  for (let i = 1; i < stops.length; i++) {
+    const a = stops[i - 1]!;
+    const b = stops[i]!;
+    if (d < b) return i - 1 + (d - a) / (b - a);
   }
-  return at;
+  return stops.length - 1;
+}
+
+/** How full the step bar's line is (0 … 1): from the story's top at mid-screen to the scene's end. */
+export function stepLine(scrolled: number, viewport: number, range: number): number {
+  const total = viewport * 0.5 + SCENE_END * range;
+  return Math.min(1, Math.max(0, scrolled / total));
 }

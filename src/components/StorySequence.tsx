@@ -14,7 +14,6 @@ import {
   CORNER,
   frameTab,
   photoRise,
-  railProgress,
   sceneProgress,
   stepLine,
   textProgress,
@@ -250,7 +249,6 @@ export function StoryScroll({
     const frame = section.querySelector<HTMLElement>(".sx-video");
     const ext = section.querySelector<HTMLElement>(".sx-ext");
     const fillet = section.querySelector<HTMLElement>(".sx-fillet");
-    const railFill = section.querySelector<HTMLElement>(".sx-rail-fill");
     // Tag rows: each tag is masked by its own rounded shape instead of the row's straight edge.
     // Row height and tag radius are read once and again after a resize, never per frame.
     const tagRows = new Map<HTMLElement, { h: number; r: string }>();
@@ -396,8 +394,6 @@ export function StoryScroll({
         photo.style.opacity = String(r.opacity);
         photo.style.transform = `translate3d(0, ${r.y * travel}px, 0) scale(${r.scaleX}, ${r.scaleY})`;
       });
-      // Progress line: fills 1:1 with the scroll through the three steps.
-      if (railFill) railFill.style.transform = `scaleY(${railProgress(p, still)})`;
       // The shade drifts left to right and dips low mid-way, following the walk-through.
       if (shade && !still)
         shade.style.transform = `translate3d(${(p - 0.5) * 10}vw, ${Math.sin(p * Math.PI) * 5}vh, 0)`;
@@ -608,11 +604,6 @@ export function StoryScroll({
         <div className="sx-grid">
           <div className="sx-media">
             <div className="sx-video">
-              {/* Progress through the three steps, pinned to the frame’s left edge: it moves, arrives
-                  and leaves with the frame. */}
-              <div className="sx-rail" aria-hidden="true">
-                <span className="sx-rail-fill" />
-              </div>
               {stills ? (
                 <img
                   ref={frameRef}

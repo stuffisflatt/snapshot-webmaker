@@ -9,20 +9,23 @@ import { clamp01, easeOutCubic, followScroll } from "@/lib/scroll-follow";
 // aside to reveal it. While results.sample is true, each photo carries the "Նմուշ" (sample) tag.
 const RESULTS = CONFIG.results.items;
 
-/** Where each photo of the 2×2 grid starts: which way it is pushed out (x, y) and its tilt. */
+/** Which way each photo of the 2×2 grid drifts as the section hands over (x, y) and its tilt. */
 const SPREAD: [number, number, number][] = [
   [-1, -1, -7],
   [1, -1, 6],
   [-1, 1, 5],
   [1, 1, -6],
 ];
+const easeInCubic = (t: number) => t * t * t;
 
 /**
- * As the results scroll in, the photos start spread apart and tilted and glide together into the
- * grid, one a beat after another; the copy beside them drifts up into place. Tied to scroll, so it
- * plays back in reverse. Nothing moves with reduced motion.
+ * The hand-over from the results to the reviews: the results arrive as they are, and as they leave
+ * (the grid's bottom rising from 65% of the screen to the top) the photos drift apart and upward,
+ * tilt, shrink a touch and fade, one a beat after another, while the copy beside them lifts away,
+ * so the reviews come up into a clearing space. Tied to scroll, so it plays back in reverse.
+ * Nothing moves with reduced motion.
  */
-function useGather(section: RefObject<HTMLElement | null>) {
+function useHandOver(section: RefObject<HTMLElement | null>) {
   useEffect(() => {
     const sec = section.current;
     const grid = sec?.querySelector<HTMLElement>(".hl-grid");
@@ -32,22 +35,25 @@ function useGather(section: RefObject<HTMLElement | null>) {
     return followScroll(
       () =>
         clamp01(
-          (window.innerHeight - grid.getBoundingClientRect().top) / (window.innerHeight * 0.75),
+          (window.innerHeight * 0.65 - grid.getBoundingClientRect().bottom) /
+            (window.innerHeight * 0.6),
         ),
       (v, still) => {
         const sizes = photos.map((p) => p.offsetWidth);
         photos.forEach((p, i) => {
-          const k = still ? 0 : 1 - easeOutCubic(clamp01((v - i * 0.07) / 0.79));
+          const k = still ? 0 : easeInCubic(clamp01((v - i * 0.07) / 0.79));
           const [dx, dy, tilt] = SPREAD[i % 4]!;
           const size = sizes[i] ?? 0;
           p.style.transform =
             k < 0.001
               ? ""
-              : `translate3d(${(dx * size * 0.5 * k).toFixed(1)}px, ${(dy * size * 0.36 * k).toFixed(1)}px, 0) rotate(${(tilt * k).toFixed(2)}deg) scale(${(1 - 0.12 * k).toFixed(4)})`;
+              : `translate3d(${(dx * size * 0.32 * k).toFixed(1)}px, ${((dy * 0.16 - 0.3) * size * k).toFixed(1)}px, 0) rotate(${(tilt * k).toFixed(2)}deg) scale(${(1 - 0.1 * k).toFixed(4)})`;
+          p.style.opacity = k < 0.001 ? "" : (1 - 0.7 * k).toFixed(3);
         });
         if (copy) {
-          const k = still ? 0 : 1 - easeOutCubic(v);
-          copy.style.transform = k < 0.001 ? "" : `translate3d(0, ${(48 * k).toFixed(1)}px, 0)`;
+          const k = still ? 0 : easeOutCubic(v);
+          copy.style.transform = k < 0.001 ? "" : `translate3d(0, ${(-56 * k).toFixed(1)}px, 0)`;
+          copy.style.opacity = k < 0.001 ? "" : (1 - 0.6 * k).toFixed(3);
         }
       },
       0.12,
@@ -79,7 +85,7 @@ export function useRevealOnce<T extends HTMLElement>() {
 /** Results: a 2×2 grid of before/after photos on the left, the story of the results on the right. */
 export function Highlights({ onBook }: { onBook: () => void }) {
   const ref = useRevealOnce<HTMLElement>();
-  useGather(ref);
+  useHandOver(ref);
   return (
     <section ref={ref} id="results" className="hl dark-sec" aria-labelledby="results-title">
       <div className="dark-inner hl-layout">
