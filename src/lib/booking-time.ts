@@ -131,3 +131,19 @@ export function callbackWindows(
   }
   return out;
 }
+
+/**
+ * The evening callback hint for a day ("15–19"), ending at the clinic's closing hour that day if
+ * it closes earlier (Saturday 18:00 gives "15–18"). Days without hours keep the usual hint.
+ */
+export function eveningHint(hours: WeekHours | undefined, weekday: number, usual = 19): string {
+  const h = hours?.[WEEKDAYS[weekday]!];
+  if (!h) return `15–${usual}`;
+  const close = Math.floor(toMinutes(h[1]) / 60);
+  return `15–${Math.min(usual, close)}`;
+}
+
+/** True when the clinic has no opening hours on that weekday (0 = Sunday). */
+export function isClosedDay(hours: WeekHours | undefined, weekday: number): boolean {
+  return !!hours && !hours[WEEKDAYS[weekday]!];
+}

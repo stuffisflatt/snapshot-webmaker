@@ -200,3 +200,26 @@ describe("callbackWindows", async () => {
     ).toEqual(["10:00", "12:00"]);
   });
 });
+
+describe("closed days and the evening hint", () => {
+  const hours = {
+    mon: ["09:00", "20:00"],
+    fri: ["09:00", "20:00"],
+    sat: ["09:00", "18:00"],
+    sun: null,
+  } as const;
+
+  it("marks a day without hours as closed, and only when hours are known", async () => {
+    const { isClosedDay } = await import("./booking-time");
+    expect(isClosedDay(hours, 0)).toBe(true);
+    expect(isClosedDay(hours, 6)).toBe(false);
+    expect(isClosedDay(undefined, 0)).toBe(false);
+  });
+
+  it("ends the evening at the clinic's closing hour when that comes first", async () => {
+    const { eveningHint } = await import("./booking-time");
+    expect(eveningHint(hours, 6)).toBe("15–18");
+    expect(eveningHint(hours, 1)).toBe("15–19");
+    expect(eveningHint(hours, 0)).toBe("15–19");
+  });
+});

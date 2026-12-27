@@ -6,6 +6,8 @@ import { BrandIcon } from "@/components/BrandIcon";
 import { DAYS_FULL, DAYS_SHORT, fmt, S } from "@/lib/booking-strings";
 import {
   callbackWindows,
+  eveningHint,
+  isClosedDay,
   localTime,
   replyTiming,
   WEEKDAYS as DAY_KEYS,
@@ -78,6 +80,8 @@ function nextDays() {
     return {
       key,
       weekday: WEEKDAYS[d.getUTCDay()]!,
+      dayIndex: d.getUTCDay(),
+      closed: isClosedDay(BOOKING.hours, d.getUTCDay()),
       day: i === 0 ? "Այսօր" : i === 1 ? "Վաղը" : WEEKDAYS[d.getUTCDay()]!,
       date: d.getUTCDate(),
       month: MONTHS[d.getUTCMonth()]!,
@@ -795,6 +799,10 @@ function BookingDialog({
                       key={d.key}
                       type="button"
                       className="bk-day"
+                      disabled={d.closed}
+                      aria-label={
+                        d.closed ? `${d.day}, ${d.date} ${d.month}, կլինիկան փակ է` : undefined
+                      }
                       aria-pressed={day === d.key}
                       aria-describedby={errors.day ? "bf-day-error" : undefined}
                       onClick={() => {
@@ -804,7 +812,7 @@ function BookingDialog({
                     >
                       <small>{d.day}</small>
                       <strong>{d.date}</strong>
-                      <small>{d.month}</small>
+                      <small>{d.closed ? "Փակ" : d.month}</small>
                     </button>
                   ))}
                 </div>
@@ -819,7 +827,15 @@ function BookingDialog({
                 note={S.time_hint}
                 value={time}
                 onChange={setTime}
-                options={TIMES.map((x) => ({ id: x.id, text: x.label, hint: x.hint }))}
+                options={TIMES.map((x) => ({
+                  id: x.id,
+                  text: x.label,
+                  // Evening ends when the clinic closes that day (Saturday: 15–18).
+                  hint:
+                    x.id === "evening"
+                      ? eveningHint(BOOKING.hours, days.find((d) => d.key === day)?.dayIndex ?? 1)
+                      : x.hint,
+                }))}
               />
 
               <div className="bk-fields bf-contact-fields">

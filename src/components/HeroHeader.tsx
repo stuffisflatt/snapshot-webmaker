@@ -1,3 +1,4 @@
+import { CountUp } from "@/components/CountUp";
 import { media } from "@/lib/frame-groups";
 import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
 import { MobileNav } from "@/components/MobileNav";
@@ -228,7 +229,7 @@ export function HeroHeader({ onBook }: { onBook: () => void }) {
               />
             </svg>
             <span>
-              {CLINIC.ratingCount}
+              <CountUp text={CLINIC.ratingCount} delay={700} />
               <span className="hero-rating-word"> reviews</span>
             </span>
           </div>
@@ -247,13 +248,15 @@ export function HeroHeader({ onBook }: { onBook: () => void }) {
                 />
               </svg>
               <span>
-                {CLINIC.ratingCount}
+                <CountUp text={CLINIC.ratingCount} delay={700} />
                 <span className="hero-rating-word"> reviews</span>
               </span>
             </div>
             <ul>
               {CONFIG.hero.chips.map((chip) => (
-                <li key={chip}>{chip}</li>
+                <li key={chip}>
+                  <CountUp text={chip} delay={700} />
+                </li>
               ))}
             </ul>
             <RotatingTagline />

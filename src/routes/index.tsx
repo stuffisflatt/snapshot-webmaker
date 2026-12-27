@@ -23,6 +23,8 @@ import { HeroHeader } from "@/components/HeroHeader";
 import { ServiceAccordion } from "@/components/ServiceAccordion";
 import { DarkBackdrop } from "@/components/DarkBackdrop";
 import { CursorFx } from "@/components/CursorFx";
+import { CountUp } from "@/components/CountUp";
+import { Signature } from "@/components/Signature";
 import { MobileActionBar } from "@/components/MobileActionBar";
 import { ContactCards, ContactSheet } from "@/components/ContactSheet";
 import { Highlights } from "@/components/Highlights";
@@ -186,7 +188,8 @@ function Index() {
                 <span className="co-star" aria-hidden="true">
                   ★
                 </span>
-                {CONFIG.rating.value} · {CLINIC.ratingCount} կարծիք
+                <CountUp text={CONFIG.rating.value} /> · <CountUp text={CLINIC.ratingCount} />{" "}
+                կարծիք
               </span>
             </p>
             <WordReveal
@@ -283,6 +286,7 @@ function Index() {
           </span>
         </span>
       </footer>
+      <Signature />
 
       <MobileActionBar onBook={() => book()} />
       <BookingSheet open={open} preset={preset} onClose={close} />

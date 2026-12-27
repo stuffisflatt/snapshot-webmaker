@@ -97,3 +97,22 @@ html:active-view-transition-type(back)::view-transition-old(root) { animation: v
 /* Press: every main button gives way a touch the moment it is pressed. */
 .clinic-hero-cta:active, .btn:active, .svc-pill:active, button.sx-bar-step:active { scale: .97; }
 @media (prefers-reduced-motion: reduce) { .wr-letter { transition: none; } }
+
+/* 5 · Booking: closed days can't be picked; small hints no smaller than 12px. */
+.bk-day:disabled { opacity: .38; cursor: not-allowed; }
+.bk-day small, .bk-chip small, .bf-callbtn-hours { font-size: 12px; }
+
+/* 6 · Count-up numbers: the hidden final number holds the width while the live one counts. */
+.count-up { display: inline-grid; }
+.count-up > * { grid-area: 1 / 1; }
+.count-up-ghost { visibility: hidden; }
+
+/* 7 · The clinic's name across the bottom of the page, cut by the page edge; letters rise in. */
+.signature { display: flex; justify-content: center; overflow: hidden; background: oklch(0.19 0.003 260); height: clamp(84px, 16vw, 250px); padding-inline: 2vw; color: rgb(245 245 247 / .92);
+  font: italic 400 clamp(120px, 24vw, 380px)/1 "Instrument Serif", serif; letter-spacing: -.04em; white-space: nowrap; user-select: none; pointer-events: none;
+  -webkit-mask-image: linear-gradient(#000 40%, transparent); mask-image: linear-gradient(#000 40%, transparent); }
+.signature-letter { display: inline-block; }
+
+/* 8 · Desktop nav: a thin line along the bottom of the pill shows how far down the page you are. */
+.site-nav .nav-list::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: 1px; height: 2px; border-radius: 2px; background: rgb(255 255 255 / .5);
+  transform-origin: 0 50%; transform: scaleX(var(--page-progress, 0)); pointer-events: none; }

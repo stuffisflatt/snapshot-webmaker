@@ -23,7 +23,8 @@ afterEach(() => {
 it.each(["call", "viber", "whatsapp"])("previews %s without tracking or submitting", (channel) => {
   const view = render(<BookingSheet open preset={{}} onClose={() => {}} />);
   const find = (selector: string) => document.querySelector<HTMLElement>(selector)!;
-  fireEvent.click(find(".bk-day"));
+  // The first day the clinic is open (a closed day, such as Sunday, cannot be picked).
+  fireEvent.click(find(".bk-day:not(:disabled)"));
   fireEvent.change(find("#bf-phone"), { target: { value: "00000000" } });
   fireEvent.click(find("button[type=submit]"));
   if (channel === "call") fireEvent.click(find(".bf-callbtn"));

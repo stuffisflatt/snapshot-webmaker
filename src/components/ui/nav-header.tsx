@@ -27,6 +27,7 @@ const measure = (tab: HTMLLIElement): CursorPosition => ({
 function NavHeader({ onBook }: { onBook: () => void }) {
   const [position, setPosition] = useState<CursorPosition | null>(null);
   const bookTab = useRef<HTMLLIElement>(null);
+  const list = useRef<HTMLUListElement>(null);
   const goHome = useCallback(() => {
     if (bookTab.current) setPosition(measure(bookTab.current));
   }, []);
@@ -37,9 +38,34 @@ function NavHeader({ onBook }: { onBook: () => void }) {
     return () => window.removeEventListener("resize", goHome);
   }, [goHome]);
 
+  // How far down the page the visitor is: a thin line along the bottom of the pill (CSS ::after).
+  useEffect(() => {
+    let raf = 0;
+    const frame = () => {
+      raf = 0;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+      list.current?.style.setProperty("--page-progress", p.toFixed(4));
+    };
+    const schedule = () => {
+      if (!raf) raf = requestAnimationFrame(frame);
+    };
+    schedule();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
+  }, []);
+
   return (
     <header className="site-nav" onMouseLeave={goHome}>
-      <ul className="relative isolate mx-auto grid w-[355px] grid-cols-5 border-2 border-transparent md:w-[min(1155px,calc(100vw-32px))] md:p-1">
+      <ul
+        ref={list}
+        className="nav-list relative isolate mx-auto grid w-[355px] grid-cols-5 border-2 border-transparent md:w-[min(1155px,calc(100vw-32px))] md:p-1"
+      >
         {LINKS.map((link) => (
           <Tab key={link.href} href={link.href} setPosition={setPosition} onBlur={goHome}>
             {link.label}
